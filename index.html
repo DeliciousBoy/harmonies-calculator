@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="th">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +8,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
@@ -68,8 +71,24 @@
         input[type="number"] {
             -moz-appearance: textfield;
         }
+
+        /*tile preview*/
+        .tile-preview {
+            width: 44px;
+            height: 48px;
+            flex-shrink: 0;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%,
+                    50% 100%, 0% 75%, 0% 25%);
+            background: #a9c59b;
+        }
+
+        .tile-preview svg {
+            width: 100%;
+            height: 100%;
+        }
     </style>
 </head>
+
 <body class="min-h-screen flex flex-col">
     <!-- Top Header & Global Game Settings -->
     <header class="sticky top-0 z-20 bg-[#fcfaf5]/95 backdrop-blur-xs border-b border-lineSoft">
@@ -130,7 +149,9 @@
     </main>
 
     <!-- Toast Notification -->
-    <div id="toast-message" class="hidden fixed bottom-5 right-5 bg-ink text-cardSurface px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium z-50 border border-lineSoft/30"></div>
+    <div id="toast-message"
+        class="hidden fixed bottom-5 right-5 bg-ink text-cardSurface px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium z-50 border border-lineSoft/30">
+    </div>
 
     <!-- Footer -->
     <footer class="bg-cardSurface border-t border-lineSoft py-4 mt-8">
@@ -138,7 +159,8 @@
     </footer>
 
     <!-- Scoring Rules Modal -->
-    <div id="rules-modal" class="hidden fixed inset-0 bg-ink/45 backdrop-blur-2xs z-40 flex items-center justify-center p-4">
+    <div id="rules-modal"
+        class="hidden fixed inset-0 bg-ink/45 backdrop-blur-2xs z-40 flex items-center justify-center p-4">
         <div class="art-card rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
             <div class="flex items-center justify-between border-b border-lineSoft pb-4 mb-4">
                 <div>
@@ -159,7 +181,8 @@
     </div>
 
     <!-- Final Standings Modal -->
-    <div id="summary-modal" class="hidden fixed inset-0 bg-ink/45 backdrop-blur-2xs z-40 flex items-center justify-center p-3 sm:p-4">
+    <div id="summary-modal"
+        class="hidden fixed inset-0 bg-ink/45 backdrop-blur-2xs z-40 flex items-center justify-center p-3 sm:p-4">
         <div class="art-card rounded-2xl max-w-2xl w-full p-4 sm:p-6 max-h-[90vh] flex flex-col">
             <div class="flex items-start justify-between gap-3 border-b border-lineSoft pb-3.5 mb-4">
                 <div>
@@ -180,7 +203,8 @@
     </div>
 
     <!-- Reset Confirmation Modal -->
-    <div id="reset-modal" class="hidden fixed inset-0 bg-ink/45 backdrop-blur-2xs z-40 flex items-center justify-center p-4">
+    <div id="reset-modal"
+        class="hidden fixed inset-0 bg-ink/45 backdrop-blur-2xs z-40 flex items-center justify-center p-4">
         <div class="art-card rounded-2xl max-w-sm w-full p-6">
             <h3 id="reset-modal-title" class="text-lg font-bold text-ink mb-2"></h3>
             <p id="reset-modal-desc" class="text-sm text-inkMuted mb-6"></p>
@@ -1150,7 +1174,7 @@
                 <div class="flex items-center gap-1">
                     <button type="button" onclick="${minusFn}"
                         class="${btnSize} rounded-lg art-card hover:bg-parchmentDeep text-ink font-bold flex items-center justify-center transition-colors cursor-pointer">-</button>
-                    <input type="number" min="0" value="${value}" onchange="${inputFn}"
+                    <input type="number" min="0" value="${value}" onchange="${inputFn}" onclick="this.select()" onfocus="this.select()"
                         class="${inpSize} text-center font-bold text-ink art-card rounded-lg focus:outline-none focus:ring-2 ${ringClass}" />
                     <button type="button" onclick="${plusFn}"
                         class="${btnSize} rounded-lg art-card hover:bg-parchmentDeep text-ink font-bold flex items-center justify-center transition-colors cursor-pointer">+</button>
@@ -1185,27 +1209,24 @@
                 const active = globalSettings.board === side;
                 return `
                     <button type="button" onclick="setGlobalBoard('${side}')"
-                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                            active ? 'bg-forest text-white shadow-2xs' : 'art-card text-ink hover:bg-parchmentDeep'
-                        }">${t.boards[side]}</button>
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${active ? 'bg-forest text-white shadow-2xs' : 'art-card text-ink hover:bg-parchmentDeep'
+                    }">${t.boards[side]}</button>
                 `;
             }).join('');
 
             const sancBtn = document.getElementById('btn-global-sanctuaries');
             sancBtn.textContent = `${t.sanctuariesTitle}: ${globalSettings.sanctuariesEnabled ? 'ON' : 'OFF'}`;
-            sancBtn.className = `px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                globalSettings.sanctuariesEnabled
-                    ? 'bg-sanctuaryTeal text-white border-sanctuaryTeal shadow-2xs'
-                    : 'art-card text-inkMuted border-lineSoft hover:text-ink'
-            }`;
+            sancBtn.className = `px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${globalSettings.sanctuariesEnabled
+                ? 'bg-sanctuaryTeal text-white border-sanctuaryTeal shadow-2xs'
+                : 'art-card text-inkMuted border-lineSoft hover:text-ink'
+                }`;
 
             const whisBtn = document.getElementById('btn-global-whispers');
             whisBtn.textContent = `${t.whispersTitle}: ${globalSettings.whispersEnabled ? 'ON' : 'OFF'}`;
-            whisBtn.className = `px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                globalSettings.whispersEnabled
-                    ? 'bg-whispersPlum text-white border-whispersPlum shadow-2xs'
-                    : 'art-card text-inkMuted border-lineSoft hover:text-ink'
-            }`;
+            whisBtn.className = `px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${globalSettings.whispersEnabled
+                ? 'bg-whispersPlum text-white border-whispersPlum shadow-2xs'
+                : 'art-card text-inkMuted border-lineSoft hover:text-ink'
+                }`;
 
             document.getElementById('rules-modal-title').textContent = t.rulesTitle;
             document.getElementById('rules-modal-subtitle').textContent = t.rulesSubtitle;
@@ -1233,9 +1254,8 @@
                 const label = (p.name && p.name.trim()) ? p.name.trim() : (t.defaultPlayerPrefix + (idx + 1));
                 return `
                     <button type="button" onclick="selectMobilePlayer('${p.id}')"
-                        class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                            active ? 'bg-forest text-white shadow-2xs' : 'art-card text-ink hover:bg-parchmentDeep'
-                        }">
+                        class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${active ? 'bg-forest text-white shadow-2xs' : 'art-card text-ink hover:bg-parchmentDeep'
+                    }">
                         <span>${escapeAttr(label)}</span>
                         <span class="ml-1 opacity-85">(${totals.total})</span>
                     </button>
@@ -1291,11 +1311,11 @@
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs text-inkMuted">${t.directPointsLabel}</span>
                             ${renderStepper(
-                                `adjustDirectScore('${player.id}', '${row.key}', -1)`,
-                                `setDirectScore('${player.id}', '${row.key}', this.value)`,
-                                `adjustDirectScore('${player.id}', '${row.key}', 1)`,
-                                sanitizeInt(player.direct[row.key], 0)
-                            )}
+                    `adjustDirectScore('${player.id}', '${row.key}', -1)`,
+                    `setDirectScore('${player.id}', '${row.key}', this.value)`,
+                    `adjustDirectScore('${player.id}', '${row.key}', 1)`,
+                    sanitizeInt(player.direct[row.key], 0)
+                )}
                         </div>
                     </div>
                 `).join('');
@@ -1309,35 +1329,35 @@
                         <div class="art-card rounded-lg p-2 flex items-center justify-between sm:flex-col sm:items-center gap-1">
                             <span class="text-[11px] font-medium text-inkMuted">${t.level1Label} (x${treeMults[0]})</span>
                             ${renderStepper(
-                                `adjustCount('${player.id}', 'trees1', -1)`,
-                                `setCountDirect('${player.id}', 'trees1', this.value)`,
-                                `adjustCount('${player.id}', 'trees1', 1)`,
-                                c.trees1,
-                                'focus:ring-forest/40',
-                                'sm'
-                            )}
+                `adjustCount('${player.id}', 'trees1', -1)`,
+                `setCountDirect('${player.id}', 'trees1', this.value)`,
+                `adjustCount('${player.id}', 'trees1', 1)`,
+                c.trees1,
+                'focus:ring-forest/40',
+                'sm'
+            )}
                         </div>
                         <div class="art-card rounded-lg p-2 flex items-center justify-between sm:flex-col sm:items-center gap-1">
                             <span class="text-[11px] font-medium text-inkMuted">${t.level2Label} (x${treeMults[1]})</span>
                             ${renderStepper(
-                                `adjustCount('${player.id}', 'trees2', -1)`,
-                                `setCountDirect('${player.id}', 'trees2', this.value)`,
-                                `adjustCount('${player.id}', 'trees2', 1)`,
-                                c.trees2,
-                                'focus:ring-forest/40',
-                                'sm'
-                            )}
+                `adjustCount('${player.id}', 'trees2', -1)`,
+                `setCountDirect('${player.id}', 'trees2', this.value)`,
+                `adjustCount('${player.id}', 'trees2', 1)`,
+                c.trees2,
+                'focus:ring-forest/40',
+                'sm'
+            )}
                         </div>
                         <div class="art-card rounded-lg p-2 flex items-center justify-between sm:flex-col sm:items-center gap-1">
                             <span class="text-[11px] font-medium text-inkMuted">${t.level3Label} (x${treeMults[2]})</span>
                             ${renderStepper(
-                                `adjustCount('${player.id}', 'trees3', -1)`,
-                                `setCountDirect('${player.id}', 'trees3', this.value)`,
-                                `adjustCount('${player.id}', 'trees3', 1)`,
-                                c.trees3,
-                                'focus:ring-forest/40',
-                                'sm'
-                            )}
+                `adjustCount('${player.id}', 'trees3', -1)`,
+                `setCountDirect('${player.id}', 'trees3', this.value)`,
+                `adjustCount('${player.id}', 'trees3', 1)`,
+                c.trees3,
+                'focus:ring-forest/40',
+                'sm'
+            )}
                         </div>
                     </div>
                 </div>
@@ -1348,35 +1368,35 @@
                         <div class="art-card rounded-lg p-2 flex items-center justify-between sm:flex-col sm:items-center gap-1">
                             <span class="text-[11px] font-medium text-inkMuted">${t.level1Label} (x1)</span>
                             ${renderStepper(
-                                `adjustCount('${player.id}', 'mountains1', -1)`,
-                                `setCountDirect('${player.id}', 'mountains1', this.value)`,
-                                `adjustCount('${player.id}', 'mountains1', 1)`,
-                                c.mountains1,
-                                'focus:ring-stoneSlate/40',
-                                'sm'
-                            )}
+                `adjustCount('${player.id}', 'mountains1', -1)`,
+                `setCountDirect('${player.id}', 'mountains1', this.value)`,
+                `adjustCount('${player.id}', 'mountains1', 1)`,
+                c.mountains1,
+                'focus:ring-stoneSlate/40',
+                'sm'
+            )}
                         </div>
                         <div class="art-card rounded-lg p-2 flex items-center justify-between sm:flex-col sm:items-center gap-1">
                             <span class="text-[11px] font-medium text-inkMuted">${t.level2Label} (x3)</span>
                             ${renderStepper(
-                                `adjustCount('${player.id}', 'mountains2', -1)`,
-                                `setCountDirect('${player.id}', 'mountains2', this.value)`,
-                                `adjustCount('${player.id}', 'mountains2', 1)`,
-                                c.mountains2,
-                                'focus:ring-stoneSlate/40',
-                                'sm'
-                            )}
+                `adjustCount('${player.id}', 'mountains2', -1)`,
+                `setCountDirect('${player.id}', 'mountains2', this.value)`,
+                `adjustCount('${player.id}', 'mountains2', 1)`,
+                c.mountains2,
+                'focus:ring-stoneSlate/40',
+                'sm'
+            )}
                         </div>
                         <div class="art-card rounded-lg p-2 flex items-center justify-between sm:flex-col sm:items-center gap-1">
                             <span class="text-[11px] font-medium text-inkMuted">${t.level3Label} (x7)</span>
                             ${renderStepper(
-                                `adjustCount('${player.id}', 'mountains3', -1)`,
-                                `setCountDirect('${player.id}', 'mountains3', this.value)`,
-                                `adjustCount('${player.id}', 'mountains3', 1)`,
-                                c.mountains3,
-                                'focus:ring-stoneSlate/40',
-                                'sm'
-                            )}
+                `adjustCount('${player.id}', 'mountains3', -1)`,
+                `setCountDirect('${player.id}', 'mountains3', this.value)`,
+                `adjustCount('${player.id}', 'mountains3', 1)`,
+                c.mountains3,
+                'focus:ring-stoneSlate/40',
+                'sm'
+            )}
                         </div>
                     </div>
                 </div>
@@ -1386,12 +1406,12 @@
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs text-inkMuted">${t.fieldGroupsLabel} (x${fieldMult})</span>
                         ${renderStepper(
-                            `adjustCount('${player.id}', 'fieldGroups', -1)`,
-                            `setCountDirect('${player.id}', 'fieldGroups', this.value)`,
-                            `adjustCount('${player.id}', 'fieldGroups', 1)`,
-                            c.fieldGroups,
-                            'focus:ring-meadow/40'
-                        )}
+                `adjustCount('${player.id}', 'fieldGroups', -1)`,
+                `setCountDirect('${player.id}', 'fieldGroups', this.value)`,
+                `adjustCount('${player.id}', 'fieldGroups', 1)`,
+                c.fieldGroups,
+                'focus:ring-meadow/40'
+            )}
                     </div>
                 </div>
 
@@ -1400,12 +1420,12 @@
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs text-inkMuted">${t.buildingsCountLabel} (x${bldgMult})</span>
                         ${renderStepper(
-                            `adjustCount('${player.id}', 'buildings', -1)`,
-                            `setCountDirect('${player.id}', 'buildings', this.value)`,
-                            `adjustCount('${player.id}', 'buildings', 1)`,
-                            c.buildings,
-                            'focus:ring-terracotta/40'
-                        )}
+                `adjustCount('${player.id}', 'buildings', -1)`,
+                `setCountDirect('${player.id}', 'buildings', this.value)`,
+                `adjustCount('${player.id}', 'buildings', 1)`,
+                c.buildings,
+                'focus:ring-terracotta/40'
+            )}
                     </div>
                 </div>
 
@@ -1414,12 +1434,12 @@
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs text-inkMuted">${board === 'B' ? t.islandsCountLabel : t.riverLengthLabel}</span>
                         ${renderStepper(
-                            `adjustCount('${player.id}', 'water', -1)`,
-                            `setCountDirect('${player.id}', 'water', this.value)`,
-                            `adjustCount('${player.id}', 'water', 1)`,
-                            c.water,
-                            'focus:ring-riverBlue/40'
-                        )}
+                `adjustCount('${player.id}', 'water', -1)`,
+                `setCountDirect('${player.id}', 'water', this.value)`,
+                `adjustCount('${player.id}', 'water', 1)`,
+                c.water,
+                'focus:ring-riverBlue/40'
+            )}
                     </div>
                 </div>
             `;
@@ -1427,25 +1447,22 @@
 
         function renderAnimalsSection(player, totals) {
             const t = tr();
-            const listHtml = (player.animals || []).map(anim => {
+            const cardPrefix = t.animalCardLabel || (currentLang === 'en' ? 'Card' : 'สัตว์ใบที่');
+            const listHtml = (player.animals || []).map((anim, idx) => {
                 const pts = sanitizeInt(anim.points, 0);
                 return `
-                    <div class="art-inset rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <input type="text" value="${escapeAttr(anim.note)}"
-                            placeholder="${escapeAttr(t.animalNotePlaceholder)}"
-                            oninput="updateAnimalNote('${player.id}', '${anim.id}', this.value)"
-                            class="flex-1 min-w-0 px-3 py-1.5 text-xs sm:text-sm art-card rounded-lg text-ink placeholder:text-inkMuted/70 focus:outline-none focus:ring-2 focus:ring-amberCard/40" />
-                        <div class="flex items-center gap-1.5 self-end sm:self-center">
-                            ${renderStepper(
-                                `adjustAnimalPoints('${player.id}', '${anim.id}', -1)`,
-                                `setAnimalPoints('${player.id}', '${anim.id}', this.value)`,
-                                `adjustAnimalPoints('${player.id}', '${anim.id}', 1)`,
-                                pts,
-                                'focus:ring-amberCard/40'
-                            )}
+                    <div class="art-inset rounded-xl p-2 flex flex-col items-center gap-1.5 relative">
+                        <div class="w-full flex items-center justify-between px-0.5">
+                            <span class="text-[11px] font-semibold text-inkMuted">${cardPrefix} #${idx + 1}</span>
                             <button type="button" onclick="removeAnimal('${player.id}', '${anim.id}')"
-                                class="px-2.5 h-8 rounded-lg border border-terracotta/25 bg-terracotta/10 hover:bg-terracotta/20 text-terracotta text-xs font-medium transition-colors cursor-pointer">${t.removeBtn}</button>
+                                aria-label="${escapeAttr(t.removeBtn)}"
+                                class="text-xs font-bold text-terracotta/80 hover:text-terracotta px-1 rounded transition-colors cursor-pointer leading-none">×</button>
                         </div>
+                        <input type="number" min="0" value="${pts}"
+                            onchange="setAnimalPoints('${player.id}', '${anim.id}', this.value)"
+                            onclick="this.select()"
+                            onfocus="this.select()"
+                            class="w-full h-9 text-center text-sm font-bold text-ink bg-cardSurface border border-lineSoft rounded-lg focus:outline-none focus:border-amberCard" />
                     </div>
                 `;
             }).join('');
@@ -1461,7 +1478,7 @@
                         <button type="button" onclick="addAnimal('${player.id}')"
                             class="px-3 py-1.5 rounded-lg border border-amberCard/30 bg-amberCard/10 hover:bg-amberCard/20 text-amberCard font-semibold text-xs transition-colors cursor-pointer">${t.addAnimalBtn}</button>
                     </div>
-                    <div class="space-y-2">${listHtml}</div>
+                    ${player.animals.length > 0 ? `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${listHtml}</div>` : ''}
                 </div>
             `;
         }
@@ -1485,12 +1502,12 @@
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-medium text-ink">${f.label[currentLang] || f.label.th}</span>
                         ${renderStepper(
-                            `adjustSpiritField('${player.id}', '${f.key}', -1)`,
-                            `setSpiritField('${player.id}', '${f.key}', this.value)`,
-                            `adjustSpiritField('${player.id}', '${f.key}', 1)`,
-                            sanitizeInt(sp[f.key], 0),
-                            'focus:ring-sageSpirit/40'
-                        )}
+                    `adjustSpiritField('${player.id}', '${f.key}', -1)`,
+                    `setSpiritField('${player.id}', '${f.key}', this.value)`,
+                    `adjustSpiritField('${player.id}', '${f.key}', 1)`,
+                    sanitizeInt(sp[f.key], 0),
+                    'focus:ring-sageSpirit/40'
+                )}
                     </div>
                 `).join('');
 
@@ -1523,12 +1540,12 @@
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-medium text-ink">${t.spiritCustomPointsLabel}</span>
                             ${renderStepper(
-                                `adjustSpiritField('${player.id}', 'customPoints', -1)`,
-                                `setSpiritField('${player.id}', 'customPoints', this.value)`,
-                                `adjustSpiritField('${player.id}', 'customPoints', 1)`,
-                                sanitizeInt(sp.customPoints, 0),
-                                'focus:ring-sageSpirit/40'
-                            )}
+                    `adjustSpiritField('${player.id}', 'customPoints', -1)`,
+                    `setSpiritField('${player.id}', 'customPoints', this.value)`,
+                    `adjustSpiritField('${player.id}', 'customPoints', 1)`,
+                    sanitizeInt(sp.customPoints, 0),
+                    'focus:ring-sageSpirit/40'
+                )}
                         </div>
                     </div>
                 `;
@@ -1578,36 +1595,34 @@
                                     <span class="text-xs sm:text-sm font-semibold text-sanctuaryTeal">${t.sanctuariesTitle} (${totals.sanctuariesTotal} ${t.ptsUnit})</span>
                                     <div class="inline-flex rounded-lg art-card p-0.5">
                                         <button type="button" onclick="setSanctuaryMode('${player.id}', 'count')"
-                                            class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                                                sancMode === 'count' ? 'bg-sanctuaryTeal text-white' : 'text-inkMuted hover:text-ink'
-                                            }">${t.sanctuaryModeByCount}</button>
+                                            class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${sancMode === 'count' ? 'bg-sanctuaryTeal text-white' : 'text-inkMuted hover:text-ink'
+                    }">${t.sanctuaryModeByCount}</button>
                                         <button type="button" onclick="setSanctuaryMode('${player.id}', 'direct')"
-                                            class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                                                sancMode === 'direct' ? 'bg-sanctuaryTeal text-white' : 'text-inkMuted hover:text-ink'
-                                            }">${t.sanctuaryModeDirect}</button>
+                                            class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${sancMode === 'direct' ? 'bg-sanctuaryTeal text-white' : 'text-inkMuted hover:text-ink'
+                    }">${t.sanctuaryModeDirect}</button>
                                     </div>
                                 </div>
                                 ${sancMode === 'count' ? `
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-xs text-ink">${t.sanctuarySpacesLabel}</span>
                                         ${renderStepper(
-                                            `adjustSanctuarySpaces('${player.id}', -1)`,
-                                            `setSanctuarySpaces('${player.id}', this.value)`,
-                                            `adjustSanctuarySpaces('${player.id}', 1)`,
-                                            sSpaces,
-                                            'focus:ring-sanctuaryTeal/40'
-                                        )}
+                        `adjustSanctuarySpaces('${player.id}', -1)`,
+                        `setSanctuarySpaces('${player.id}', this.value)`,
+                        `adjustSanctuarySpaces('${player.id}', 1)`,
+                        sSpaces,
+                        'focus:ring-sanctuaryTeal/40'
+                    )}
                                     </div>
                                 ` : `
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-xs text-ink">${t.sanctuaryDirectLabel}</span>
                                         ${renderStepper(
-                                            `adjustSanctuaryDirect('${player.id}', -1)`,
-                                            `setSanctuaryDirect('${player.id}', this.value)`,
-                                            `adjustSanctuaryDirect('${player.id}', 1)`,
-                                            sDirect,
-                                            'focus:ring-sanctuaryTeal/40'
-                                        )}
+                        `adjustSanctuaryDirect('${player.id}', -1)`,
+                        `setSanctuaryDirect('${player.id}', this.value)`,
+                        `adjustSanctuaryDirect('${player.id}', 1)`,
+                        sDirect,
+                        'focus:ring-sanctuaryTeal/40'
+                    )}
                                     </div>
                                 `}
                             </div>
@@ -1619,22 +1634,22 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs text-ink">${t.whispersSoloLabel} (${wSolo * 2} ${t.ptsUnit})</span>
                                     ${renderStepper(
-                                        `adjustWhispers('${player.id}', 'solo', -1)`,
-                                        `setWhispers('${player.id}', 'solo', this.value)`,
-                                        `adjustWhispers('${player.id}', 'solo', 1)`,
-                                        wSolo,
-                                        'focus:ring-whispersPlum/40'
-                                    )}
+                        `adjustWhispers('${player.id}', 'solo', -1)`,
+                        `setWhispers('${player.id}', 'solo', this.value)`,
+                        `adjustWhispers('${player.id}', 'solo', 1)`,
+                        wSolo,
+                        'focus:ring-whispersPlum/40'
+                    )}
                                 </div>
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs text-ink">${t.whispersSharedLabel} (${wShared * 5} ${t.ptsUnit})</span>
                                     ${renderStepper(
-                                        `adjustWhispers('${player.id}', 'shared', -1)`,
-                                        `setWhispers('${player.id}', 'shared', this.value)`,
-                                        `adjustWhispers('${player.id}', 'shared', 1)`,
-                                        wShared,
-                                        'focus:ring-whispersPlum/40'
-                                    )}
+                        `adjustWhispers('${player.id}', 'shared', -1)`,
+                        `setWhispers('${player.id}', 'shared', this.value)`,
+                        `adjustWhispers('${player.id}', 'shared', 1)`,
+                        wShared,
+                        'focus:ring-whispersPlum/40'
+                    )}
                                 </div>
                             </div>
                         ` : ''}
@@ -1672,13 +1687,11 @@
                                 <h3 class="text-sm font-bold text-ink">${t.terrainTitle}</h3>
                                 <div class="inline-flex rounded-xl art-inset p-1">
                                     <button type="button" onclick="setTerrainMode('${player.id}', 'count')"
-                                        class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                                            player.terrainMode === 'count' ? 'bg-forest text-white' : 'text-inkMuted hover:text-ink'
-                                        }">${t.modeByCount}</button>
+                                        class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${player.terrainMode === 'count' ? 'bg-forest text-white' : 'text-inkMuted hover:text-ink'
+                    }">${t.modeByCount}</button>
                                     <button type="button" onclick="setTerrainMode('${player.id}', 'direct')"
-                                        class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                                            player.terrainMode === 'direct' ? 'bg-forest text-white' : 'text-inkMuted hover:text-ink'
-                                        }">${t.modeDirect}</button>
+                                        class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${player.terrainMode === 'direct' ? 'bg-forest text-white' : 'text-inkMuted hover:text-ink'
+                    }">${t.modeDirect}</button>
                                 </div>
                             </div>
                             <div class="space-y-2.5">${renderTerrainSection(player, totals)}</div>
@@ -1802,9 +1815,8 @@
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 pb-3 border-b border-lineSoft/80">
                             <div class="space-y-1.5 min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold shrink-0 ${
-                                        isFirst ? 'bg-forest text-white' : 'art-card text-ink'
-                                    }">${t.rankLabel}${idx + 1}</span>
+                                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold shrink-0 ${isFirst ? 'bg-forest text-white' : 'art-card text-ink'
+                    }">${t.rankLabel}${idx + 1}</span>
                                     <span class="px-2 py-0.5 rounded-md art-card text-[11px] font-semibold text-inkMuted shrink-0">${t.boards[globalSettings.board]}</span>
                                     ${isFirst ? `<span class="px-2 py-0.5 rounded-md bg-forest/15 text-forest text-[11px] font-bold shrink-0">${t.winnerBadge}</span>` : ''}
                                 </div>
@@ -1879,4 +1891,5 @@
         });
     </script>
 </body>
+
 </html>
