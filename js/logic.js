@@ -33,6 +33,13 @@ function colorUse(q, color) {
 const othersColorUse = (p, color) => players.reduce((s, q) => s + (q === p ? 0 : colorUse(q, color)), 0);
 const remainingTokens = (p, color) => Math.max(0, GAME_LIMITS.tokens[color] - othersColorUse(p, color));
 
+function unionUse(q) {
+    return colorUse(q, 'gray') + colorUse(q, 'brown') + 2 * colorUse(q, 'red');
+}
+
+const unionCap = () => GAME_LIMITS.tokens.gray + GAME_LIMITS.tokens.brown + GAME_LIMITS.tokens.red;
+const othersUnionUse = p => players.reduce((s, q) => s + (q === p ? 0 : unionUse(q)), 0);
+
 /** ผลรวมของกลุ่มเดียวกันที่ผู้เล่นคนอื่นใช้ไป (ชิ้นส่วนที่ใช้ร่วมกัน) */
 function othersPoolUse(p, group, terms) {
     return players.reduce((s, q) => {
@@ -110,6 +117,15 @@ function constraintsFor(p, group) {
         list.push({ cap: T.gray, terms: { mountains1: 1, mountains2: 2, mountains3: 3 }, reason: R(`ภูเขา 1/2/3 ชั้นใช้โทเคนเทา 1/2/3 โทเคน (มีเทา ${T.gray})`, `Mountains of 1/2/3 levels use 1/2/3 gray tokens (${T.gray} exist)`), useColor: 'gray' });
         list.push({ cap: T.yellow, terms: { fieldGroups: 2 }, reason: R(`ทุ่งหญ้า 1 กลุ่มใช้โทเคนเหลืองอย่างน้อย 2 โทเคน (มีเหลือง ${T.yellow})`, `A field group needs at least 2 yellow tokens (${T.yellow} exist)`), useColor: 'yellow' });
         list.push({ cap: T.red, terms: { buildings: 1 }, reason: tokenReason('red'), useColor: 'red' });
+        list.push({
+            cap: unionCap(),
+            terms: { mountains1: 1, mountains2: 2, mountains3: 3, trees2: 1, trees3: 2, buildings: 2 },
+            useUnion: true,
+            reason: R(
+                `อาคารต้องมีฐานเทา/น้ำตาล/แดงอย่างน้อย 1 ชิ้น (กองรวมเทา+น้ำตาล+แดง มี ${unionCap()} ชิ้น)`,
+                `Each building needs a gray/brown/red base (${unionCap()} gray+brown+red tokens exist in total)`
+            )
+        });
         if (board === 'B') {
             list.push({ cap: N || L.islandsSanityMax, terms: { water: 1 }, reason: N ? spacesReason : R('ค่าสูงสุดกันพิมพ์ผิดสำหรับจำนวนเกาะ', 'Preset sanity maximum for islands') });
         } else {
@@ -155,6 +171,29 @@ function constraintsFor(p, group) {
 }
 
 /** ปรับค่าของช่อง (group.key) ไม่ให้เกินค่าสูงสุดที่เหลือ และแจ้งเหตุผล */
+// function limitField(p, group, key, quiet) {
+//     const ref = getRef(p, group);
+//     if (!ref) return false;
+//     let max = Infinity, why = null, usedByOthers = 0;
+//     constraintsFor(p, group).forEach(c => {
+//         const w = c.terms[key];
+//         if (!w) return;
+//         let own = 0;
+//         Object.keys(c.terms).forEach(k => { if (k !== key) own += c.terms[k] * sanitizeInt(ref[k], 0); });
+//         let pool = 0;
+//         if (c.useColor) pool = othersColorUse(p, c.useColor);
+//         else if (c.pool) pool = othersPoolUse(p, group, c.terms);
+//         const m = Math.max(0, Math.floor((c.cap - own - pool) / w));
+//         if (m < max) { max = m; why = c.reason; usedByOthers = pool; }
+//     });
+//     if (max !== Infinity && sanitizeInt(ref[key], 0) > max) {
+//         ref[key] = max;
+//         if (!quiet) showToast(limitMessage(max, why, usedByOthers));
+//         return true;
+//     }
+//     return false;
+// }
+
 function limitField(p, group, key, quiet) {
     const ref = getRef(p, group);
     if (!ref) return false;
@@ -166,9 +205,8 @@ function limitField(p, group, key, quiet) {
         Object.keys(c.terms).forEach(k => { if (k !== key) own += c.terms[k] * sanitizeInt(ref[k], 0); });
         let pool = 0;
         if (c.useColor) pool = othersColorUse(p, c.useColor);
+        else if (c.useUnion) pool = othersUnionUse(p);
         else if (c.pool) pool = othersPoolUse(p, group, c.terms);
-        const m = Math.max(0, Math.floor((c.cap - own - pool) / w));
-        if (m < max) { max = m; why = c.reason; usedByOthers = pool; }
     });
     if (max !== Infinity && sanitizeInt(ref[key], 0) > max) {
         ref[key] = max;

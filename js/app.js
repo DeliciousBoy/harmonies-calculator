@@ -215,10 +215,25 @@ function updatePlayerName(playerId, val) {
 
 function setGlobalBoard(side) {
     if (!['A', 'B', 'C', 'D'].includes(side)) return;
+    if (globalSettings.board === side) return;
+
+    const snapshot = JSON.stringify({ board: globalSettings.board, players });
     globalSettings.board = side;
-    enforceAllLimits();
+    resetAllScores();
     saveData();
     renderAll();
+
+    const t = tr();
+    showToast(t.toastBoardChangedReset, {
+        label: t.undoBtn,
+        onClick: () => {
+            const prev = JSON.parse(snapshot);
+            globalSettings.board = prev.board;
+            players = prev.players;
+            saveData();
+            renderAll();
+        }
+    });
 }
 
 function toggleGlobal(key) {
@@ -326,7 +341,7 @@ function setSpiritCustomCategory(playerId, cat) {
     renderPlayers();
 }
 
-function confirmResetScores() {
+function resetAllScores() {
     players = players.map((existing, idx) => {
         const fresh = createDefaultPlayer(idx + 1, currentLang);
         return {
@@ -338,12 +353,15 @@ function confirmResetScores() {
         };
     });
     if (!players.some(p => p.id === activeMobilePlayerId)) activeMobilePlayerId = players[0].id;
+}
+
+function confirmResetScores() {
+    resetAllScores();
     saveData();
     modal('reset-modal', false);
     renderAll();
     showToast(tr().toastResetDone);
 }
-
 /* ===================== การแสดงผล ===================== */
 
 function stepper(playerId, group, key, value, ring = 'focus:ring-forest/40', size = 'md') {
@@ -751,7 +769,7 @@ function renderPlayers() {
             </section>`;
     }).join('');
 
-    renderTokenTracker();
+    // renderTokenTracker();
 }
 
 function openRulesModal() {
