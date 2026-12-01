@@ -1,0 +1,40 @@
+body {
+    background-color: #f5efe4;
+    background-image:
+        radial-gradient(rgba(106, 98, 87, 0.14) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(252, 250, 245, 0.8) 0%, rgba(234, 224, 206, 0.9) 100%);
+    background-size: 20px 20px, 100% 100%;
+    color: #292520;
+}
+
+.art-card {
+    background-color: #fcfaf5;
+    border: 1px solid #ddd2bf;
+    box-shadow: 0 2px 10px rgba(41, 37, 32, 0.05);
+}
+
+.art-inset {
+    background-color: #f5efe4;
+    border: 1px solid #e4dac8;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+header button,
+#settings-modal button,
+#reset-modal button,
+#rules-modal button,
+#summary-modal button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+}
