@@ -111,7 +111,7 @@ function sanitizePlayer(raw, index, lang) {
     return {
         id: (typeof raw.id === 'string' && raw.id) ? raw.id : base.id,
         name: (typeof raw.name === 'string' && raw.name.trim() !== '') ? raw.name : base.name,
-        terrainMode: raw.terrainMode === 'direct' ? 'direct' : 'count',
+        terrainMode: 'count',
         tiebreakerCubes: sanitizeInt(raw.tiebreakerCubes, 0),
         counts: INTS(asObj(raw.counts), COUNT_KEYS),
         direct: INTS(asObj(raw.direct), CATS),
@@ -348,7 +348,7 @@ function resetAllScores() {
             ...fresh,
             id: existing.id,
             name: existing.name,
-            terrainMode: existing.terrainMode || 'count',
+            terrainMode: 'count',
             sanctuaries: { ...fresh.sanctuaries, mode: (existing.sanctuaries && existing.sanctuaries.mode) || 'count' }
         };
     });
@@ -396,7 +396,7 @@ function renderHeader() {
     setText('ui-app-subtitle', t.appSubtitle);
     setText('ui-footer-text', t.footerText);
     setBtn('btn-lang-toggle', 'languages', t.langToggle, false, currentLang.toUpperCase());
-    setBtn('btn-rules', 'book-open', t.rulesBtn, false);
+
     setBtn('btn-summary', 'trophy', t.summaryBtn, true);
     setBtn('btn-reset', 'rotate-ccw', t.resetBtn, false);
     setBtn('btn-add-player', 'user-plus', t.addPlayerBtn.replace(/^\+\s*/, ''), true);
@@ -409,21 +409,19 @@ function renderHeader() {
     setText('ui-global-board-hint', t.boardHint[globalSettings.board]);
     setText('settings-modal-title', t.settingsModalTitle);
     setText('settings-modal-subtitle', t.settingsModalSubtitle);
-    setText('rules-modal-title', t.rulesTitle);
-    setText('rules-modal-subtitle', t.rulesSubtitle);
+
     setText('summary-modal-title', t.summaryTitle);
     setText('summary-modal-subtitle', t.summarySubtitle);
     setText('reset-modal-title', t.resetTitle);
     setText('reset-modal-desc', t.resetDesc);
     $('settings-btn-close-bottom').innerHTML = withIcon('check', t.closeBtn);
-    $('rules-btn-close-bottom').innerHTML = withIcon('x', t.closeBtn);
     $('summary-btn-close-bottom').innerHTML = withIcon('x', t.closeBtn);
     $('reset-btn-cancel').innerHTML = withIcon('x', t.cancelBtn);
     $('reset-btn-confirm').innerHTML = withIcon('rotate-ccw', t.confirmResetBtn);
 
     $('global-board-buttons').innerHTML = ['A', 'B', 'C', 'D'].map(side => `
         <button type="button" onclick="setGlobalBoard('${side}')"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${globalSettings.board === side ? 'bg-forest text-white shadow-2xs' : 'art-card text-ink hover:bg-parchmentDeep'}">${ic('map', 'w-3.5 h-3.5')}<span>${t.boards[side]}</span></button>
+            class="press px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${globalSettings.board === side ? 'bg-forest text-white border-2 border-ink shadow-[0_2px_0_#292520]' : 'art-card text-ink hover:bg-parchmentDeep'}">${ic('map', 'w-3.5 h-3.5')}<span>${t.boards[side]}</span></button>
     `).join('');
 
     [
@@ -432,7 +430,7 @@ function renderHeader() {
     ].forEach(([id, key, icon, label, onClass]) => {
         const on = globalSettings[key];
         $(id).innerHTML = withIcon(icon, `${label}: ${on ? 'ON' : 'OFF'}`);
-        $(id).className = `px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${on ? onClass + ' text-white shadow-2xs' : 'art-card text-inkMuted border-lineSoft hover:text-ink'}`;
+        $(id).className = `press px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${on ? onClass + ' text-white border-2 border-ink shadow-[0_2px_0_#292520]' : 'art-card text-inkMuted hover:text-ink'}`;
     });
 }
 
@@ -445,39 +443,14 @@ function renderMobileTabs() {
         const label = (p.name && p.name.trim()) ? p.name.trim() : (t.defaultPlayerPrefix + (idx + 1));
         return `
             <button type="button" onclick="selectMobilePlayer('${p.id}')"
-                class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${active ? 'bg-forest text-white shadow-2xs' : 'art-card text-ink hover:bg-parchmentDeep'}">
+                class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${active ? 'bg-forest text-white border-2 border-ink shadow-[0_2px_0_#292520]' : 'art-card text-ink hover:bg-parchmentDeep'}">
                 ${ic('user', 'w-3.5 h-3.5 inline -mt-0.5 mr-1')}<span>${escapeAttr(label)}</span>
                 <span class="ml-1 opacity-85">(${calcPlayerTotals(p).total})</span>
             </button>`;
     }).join('');
 }
 
-function renderTokenTracker() {
-    const el = $('token-tracker');
-    if (!el) return;
-    const t = tr();
-    const chips = Object.keys(GAME_LIMITS.tokens).map(color => {
-        const total = GAME_LIMITS.tokens[color];
-        const used = players.reduce((s, q) => s + colorUse(q, color), 0);
-        const left = Math.max(0, total - used);
-        const pct = Math.min(100, Math.round((used / total) * 100));
-        const u = TOKEN_UI[color];
-        return `
-            <div class="art-inset rounded-xl p-2.5 ${left === 0 ? 'ring-1 ring-terracotta/50' : ''}">
-                <div class="flex items-center justify-between text-[11px] font-semibold text-inkMuted">
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ${u.dot}"></span>${u[currentLang]}</span>
-                    <span>${t.tokenUsed} ${used}</span>
-                </div>
-                <div class="mt-1 text-lg font-bold ${left === 0 ? 'text-terracotta' : 'text-ink'}">${left}<span class="text-xs font-medium text-inkMuted"> / ${total}</span></div>
-                <div class="mt-1 h-1.5 rounded-full bg-lineSoft overflow-hidden"><div class="h-full ${u.dot}" style="width:${pct}%"></div></div>
-            </div>`;
-    }).join('');
-    el.innerHTML = `
-        <div class="art-card rounded-2xl p-3 sm:p-4">
-            <h2 class="text-sm font-bold text-ink mb-2.5">${t.tokenTrackerTitle}</h2>
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">${chips}</div>
-        </div>`;
-}
+
 
 function getCategoryDisplayName(catKey, board) {
     const t = tr();
@@ -485,17 +458,26 @@ function getCategoryDisplayName(catKey, board) {
     return t.categories[catKey] || catKey;
 }
 
-function categoryHeader(title, barColor, basePts, finalPts, icon) {
+function band(titleHtml, barClass, icon, rightHtml, key) {
+    return `
+        <div class="cat-band ${barClass}" data-key="${key || ''}">
+            <span class="cat-band-title">${icon ? ic(icon, 'w-5 h-5') : ''}<span>${titleHtml}</span></span>
+            <span class="cat-band-score">${rightHtml || ''}</span>
+        </div>`;
+}
+const hexScore = (n, unit) => `<span class="hex" role="img" aria-label="${n} ${unit}"><span>${n}</span></span>`;
+const block = (head, body) => `<div class="cat-block mt-3">${head}<div class="cat-body">${body}</div></div>`;
+
+function categoryHeader(title, barColor, basePts, finalPts, icon, key) {
     const t = tr();
     const diff = finalPts - basePts;
-    const badge = diff > 0 ? `${basePts} + ${diff} = ${finalPts} ${t.ptsUnit}` : `${finalPts} ${t.ptsUnit}`;
     return `
-        <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="flex items-center gap-2">
-                <span class="w-2.5 h-5 rounded-full ${barColor}"></span>
-                ${icon ? ic(icon, 'w-4 h-4 text-inkMuted') : ''}<span class="font-bold text-sm text-ink">${title}</span>
-            </div>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-md art-card text-ink">${badge}</span>
+        <div class="cat-band ${barColor}" data-key="${key || ''}">
+            <span class="cat-band-title">${icon ? ic(icon, 'w-5 h-5') : ''}<span>${title}</span></span>
+            <span class="cat-band-score">
+                ${diff > 0 ? `<span class="cat-band-calc">${basePts} + ${diff}</span>` : ''}
+                <span class="hex" role="img" aria-label="${finalPts} ${t.ptsUnit}"><span>${finalPts}</span></span>
+            </span>
         </div>`;
 }
 
@@ -513,7 +495,7 @@ function renderTerrainSection(player, totals) {
 
     return TERRAIN.map(cat => {
         const label = getCategoryDisplayName(cat.key, board);
-        const head = categoryHeader(label, cat.bar, totals.base[cat.key], totals.final[cat.key], catIcon(cat.key));
+        const head = categoryHeader(label, cat.bar, totals.base[cat.key], totals.final[cat.key], catIcon(cat.key), cat.key);
         let body;
         if (!isCount) {
             body = `<div class="flex items-center justify-between gap-2">
@@ -532,43 +514,36 @@ function renderTerrainSection(player, totals) {
                 ${stepper(pid, 'counts', cat.single, player.counts[cat.single], cat.ring)}
             </div>`;
         }
-        return `<div class="art-inset rounded-xl p-3">${head}${body}</div>`;
+        return `<div class="cat-block">${head}<div class="cat-body">${body}</div></div>`;
     }).join('');
 }
 
 function renderAnimalsSection(player, totals) {
     const t = tr();
-    const listHtml = player.animals.map((anim, idx) => {
+    const cards = player.animals.map((anim, idx) => {
         const pts = sanitizeInt(anim.points, 0);
         return `
-            <div class="art-inset rounded-xl p-2 flex flex-col items-center gap-1.5 relative transition-opacity ${pts > 0 ? 'ring-1 ring-amberCard/40' : 'opacity-70 focus-within:opacity-100'}">
-                <div class="w-full flex items-center justify-between px-0.5">
-                    <span class="text-[11px] font-semibold text-inkMuted">#${idx + 1}</span>
-                    <button type="button" onclick="removeAnimal('${player.id}', '${anim.id}')"
-                        aria-label="${escapeAttr(t.removeBtn)}"
-                        class="inline-flex items-center justify-center w-8 h-8 -my-1.5 -mr-1 rounded-lg text-terracotta/80 hover:text-terracotta hover:bg-terracotta/10 transition-colors cursor-pointer">${ic('x', 'w-3.5 h-3.5')}</button>
-                </div>
-                <input type="number" min="0" value="${pts}"
-                    onchange="setAnimalPoints('${player.id}', '${anim.id}', this.value)"
-                    onclick="this.select()" onfocus="this.select()"
-                    class="w-full h-9 text-center text-sm font-bold ${pts > 0 ? 'text-ink' : 'text-inkMuted'} bg-cardSurface border border-lineSoft rounded-lg focus:outline-none focus:border-amberCard" />
-            </div>`;
+        <div class="animal-card ${pts > 0 ? 'has-pts' : ''}">
+            <div class="animal-card-head">
+                <span>#${idx + 1}</span>
+                <button type="button" onclick="removeAnimal('${player.id}', '${anim.id}')"
+                    aria-label="${escapeAttr(t.removeBtn)}"
+                    class="inline-flex items-center justify-center w-8 h-7 rounded-md text-ink hover:bg-ink/10 transition-colors cursor-pointer">${ic('x', 'w-3.5 h-3.5')}</button>
+            </div>
+            <input type="number" min="0" value="${pts}"
+                onchange="setAnimalPoints('${player.id}', '${anim.id}', this.value)"
+                onclick="this.select()" onfocus="this.select()"
+                class="animal-input" />
+        </div>`;
     }).join('');
 
-    return `
-        <div class="mt-4 pt-4 border-t border-lineSoft">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-5 rounded-full bg-amberCard"></span>
-                    <h3 class="text-sm font-bold text-ink flex items-center gap-1.5">${ic('paw-print')}${t.animalsTitle}</h3>
-                    <span class="text-xs font-bold px-2 py-0.5 rounded-md art-card text-ink">${totals.animalsTotal} ${t.ptsUnit}</span>
-                    <span class="text-xs text-inkMuted">${player.animals.length} ${t.cardsUnit}</span>
-                </div>
-                <button type="button" onclick="addAnimal('${player.id}')"
-                    class="px-3 py-1.5 rounded-lg border border-amberCard/30 bg-amberCard/10 hover:bg-amberCard/20 text-amberCard font-semibold text-xs transition-colors cursor-pointer inline-flex items-center gap-1">${ic('plus', 'w-3.5 h-3.5')}<span>${t.addAnimalBtn.replace(/^\+\s*/, '')}</span></button>
-            </div>
-            ${player.animals.length > 0 ? `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${listHtml}</div>` : ''}
-        </div>`;
+    const addTile = canAddAnimalCard(player)
+        ? `<button type="button" onclick="addAnimal('${player.id}')" class="add-tile">${ic('plus', 'w-5 h-5')}<span>${t.addAnimalBtn.replace(/^\+\s*/, '')}</span></button>`
+        : '';
+
+    const head = band(t.animalsTitle, 'bg-amberCard', 'paw-print',
+        `<span class="cat-band-calc">${player.animals.length} ${t.cardsUnit}</span>${hexScore(totals.animalsTotal, t.ptsUnit)}`, 'animals');
+    return block(head, `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${cards}${addTile}</div>`);
 }
 
 function renderSpiritSection(player, totals) {
@@ -577,6 +552,7 @@ function renderSpiritSection(player, totals) {
     const stype = sp.type || 'none';
     const pid = player.id;
     const sel = v => stype === v ? 'selected' : '';
+    const ring = 'focus:ring-sageSpirit/40';
 
     const spiritOptions = Object.keys(SPIRIT_CATALOG).map(key =>
         `<option value="${key}" ${sel(key)}>${SPIRIT_CATALOG[key].name[currentLang] || SPIRIT_CATALOG[key].name.th}</option>`).join('');
@@ -587,13 +563,13 @@ function renderSpiritSection(player, totals) {
         const fieldsHtml = def.fields.map(f => `
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-medium text-ink">${f.label[currentLang] || f.label.th}</span>
-                ${stepper(pid, 'spirit', f.key, sanitizeInt(sp[f.key], 0), 'focus:ring-sageSpirit/40')}
+                ${stepper(pid, 'spirit', f.key, sanitizeInt(sp[f.key], 0), ring)}
             </div>`).join('');
         bodyHtml = `
-            <div class="mt-2.5 art-inset rounded-xl p-3 space-y-2">
+           <div class="mt-3 space-y-2.5">
                 <div class="text-xs text-inkMuted">${def.hint[currentLang] || def.hint.th}</div>
                 ${fieldsHtml}
-                <div class="pt-1.5 border-t border-lineSoft/70 flex items-center justify-between text-xs font-semibold text-sageSpirit">
+                <div class="pt-2 border-t-2 border-ink/15 flex items-center justify-between text-xs font-bold text-sageSpirit">
                     <span>${t.spiritBonusNote}: ${getCategoryDisplayName(def.category, globalSettings.board)}</span>
                     <span>+${totals.spiritPoints} ${t.ptsUnit}</span>
                 </div>
@@ -608,31 +584,25 @@ function renderSpiritSection(player, totals) {
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span class="text-xs font-medium text-ink">${t.spiritCustomCategoryLabel}</span>
                     <select onchange="setSpiritCustomCategory('${pid}', this.value)"
-                        class="px-2.5 py-1.5 text-xs font-medium art-card rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-sageSpirit/40">${catOpts}</select>
+                        class="px-2.5 py-1.5 text-xs font-semibold art-card rounded-lg text-ink focus:outline-none focus:ring-2 ${ring}">${catOpts}</select>
                 </div>
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-medium text-ink">${t.spiritCustomPointsLabel}</span>
-                    ${stepper(pid, 'spirit', 'customPoints', sanitizeInt(sp.customPoints, 0), 'focus:ring-sageSpirit/40')}
+                    ${stepper(pid, 'spirit', 'customPoints', sanitizeInt(sp.customPoints, 0), ring)}
                 </div>
             </div>`;
     }
 
-    return `
-        <div class="mt-4 pt-4 border-t border-lineSoft">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-5 rounded-full bg-sageSpirit"></span>
-                    <h3 class="text-sm font-bold text-ink flex items-center gap-1.5">${ic('sparkles')}${t.spiritTitle}</h3>
-                </div>
-                <select onchange="setSpiritType('${pid}', this.value)"
-                    class="px-3 py-1.5 text-xs sm:text-sm font-medium art-inset rounded-xl text-ink focus:outline-none focus:ring-2 focus:ring-sageSpirit/40">
-                    <option value="none" ${sel('none')}>${t.spiritNone}</option>
-                    ${spiritOptions}
-                    <option value="custom" ${sel('custom')}>${t.spiritCustom}</option>
-                </select>
-            </div>
-            ${bodyHtml}
-        </div>`;
+    const picker = `
+        <select onchange="setSpiritType('${pid}', this.value)"
+            class="w-full px-3 py-2 text-sm font-semibold art-card rounded-xl text-ink focus:outline-none focus:ring-2 ${ring}">
+            <option value="none" ${sel('none')}>${t.spiritNone}</option>
+            ${spiritOptions}
+            <option value="custom" ${sel('custom')}>${t.spiritCustom}</option>
+        </select>`;
+
+    const head = band(t.spiritTitle, 'bg-sageSpirit', 'sparkles', hexScore(totals.spiritPoints, t.ptsUnit), 'spirit');
+    return block(head, picker + bodyHtml);
 }
 
 function renderCrescendoSection(player, totals) {
@@ -646,38 +616,20 @@ function renderCrescendoSection(player, totals) {
     const sancMode = sanc.mode === 'direct' ? 'direct' : 'count';
     const wSolo = sanitizeInt(player.whispers && player.whispers.solo, 0);
     const wShared = sanitizeInt(player.whispers && player.whispers.shared, 0);
-    const modeBtn = (mode, label) => `<button type="button" onclick="setMode('${pid}', 'sanctuaries', '${mode}')"
-        class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${sancMode === mode ? 'bg-sanctuaryTeal text-white' : 'text-inkMuted hover:text-ink'}">${label}</button>`;
     const row = (label, control) => `<div class="flex items-center justify-between gap-2"><span class="text-xs text-ink">${label}</span>${control}</div>`;
-    const ring = 'focus:ring-sanctuaryTeal/40';
 
-    return `
-        <div class="mt-4 pt-4 border-t border-lineSoft">
-            <div class="flex items-center gap-2 mb-2.5">
-                <span class="w-2.5 h-5 rounded-full bg-sanctuaryTeal"></span>
-                <h3 class="text-sm font-bold text-ink flex items-center gap-1.5">${ic('music')}${t.crescendoTitle}</h3>
-            </div>
-            <div class="space-y-2.5">
-                ${sOn ? `
-                    <div class="art-inset rounded-xl p-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                            <span class="text-xs sm:text-sm font-semibold text-sanctuaryTeal">${t.sanctuariesTitle} (${totals.sanctuariesTotal} ${t.ptsUnit})</span>
-                            <div class="inline-flex rounded-lg art-card p-0.5">
-                                ${modeBtn('count', t.sanctuaryModeByCount)}${modeBtn('direct', t.sanctuaryModeDirect)}
-                            </div>
-                        </div>
-                        ${sancMode === 'count'
-                ? row(t.sanctuarySpacesLabel, stepper(pid, 'sanctuaries', 'spaces', sanitizeInt(sanc.spaces, 0), ring))
-                : row(t.sanctuaryDirectLabel, stepper(pid, 'sanctuaries', 'directPoints', sanitizeInt(sanc.directPoints, 0), ring))}
-                    </div>` : ''}
-                ${wOn ? `
-                    <div class="art-inset rounded-xl p-3 space-y-2">
-                        <div class="text-xs sm:text-sm font-semibold text-whispersPlum">${t.whispersTitle} (${totals.whispersTotal} ${t.ptsUnit})</div>
-                        ${row(`${t.whispersSoloLabel} (${wSolo * 2} ${t.ptsUnit})`, stepper(pid, 'whispers', 'solo', wSolo, 'focus:ring-whispersPlum/40'))}
-                        ${row(`${t.whispersSharedLabel} (${wShared * 5} ${t.ptsUnit})`, stepper(pid, 'whispers', 'shared', wShared, 'focus:ring-whispersPlum/40'))}
-                    </div>` : ''}
-            </div>
-        </div>`;
+    const sancHtml = !sOn ? '' : block(
+        band(t.sanctuariesTitle, 'bg-sanctuaryTeal', 'landmark', hexScore(totals.sanctuariesTotal, t.ptsUnit), 'sanctuaries'),
+        row(t.sanctuarySpacesLabel, stepper(pid, 'sanctuaries', 'spaces', sanitizeInt(sanc.spaces, 0), 'focus:ring-sanctuaryTeal/40')));
+
+    const whisHtml = !wOn ? '' : block(
+        band(t.whispersTitle, 'bg-whispersPlum', 'ear', hexScore(totals.whispersTotal, t.ptsUnit), 'whispers'),
+        `<div class="space-y-2">
+            ${row(`${t.whispersSoloLabel} (${wSolo * 2} ${t.ptsUnit})`, stepper(pid, 'whispers', 'solo', wSolo, 'focus:ring-whispersPlum/40'))}
+            ${row(`${t.whispersSharedLabel} (${wShared * 5} ${t.ptsUnit})`, stepper(pid, 'whispers', 'shared', wShared, 'focus:ring-whispersPlum/40'))}
+        </div>`);
+
+    return sancHtml + whisHtml;
 }
 
 let __keepFocusPending = false;
@@ -722,36 +674,34 @@ function renderPlayers() {
         const totals = calcPlayerTotals(player);
         const mobileVis = player.id !== activeMobilePlayerId ? 'hidden lg:block' : 'block';
         const removeClass = players.length <= 1 ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer';
-        const modeBtn = (mode, label) => `<button type="button" onclick="setMode('${player.id}', 'terrain', '${mode}')"
-            class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${player.terrainMode === mode ? 'bg-forest text-white' : 'text-inkMuted hover:text-ink'}">${label}</button>`;
 
         const chips = [
-            ...terrainRows(totals).map(r => [r.label, r.pts]),
-            [t.animalsTitle, totals.animalsTotal],
-            ...(totals.standaloneSpirit > 0 ? [[t.categories.spiritBonus, totals.standaloneSpirit]] : []),
-            ...(totals.sanctuariesTotal > 0 ? [[t.sanctuariesTitle, totals.sanctuariesTotal]] : []),
-            ...(totals.whispersTotal > 0 ? [[t.whispersTitle, totals.whispersTotal]] : [])
-        ].map(([label, pts]) => `<span class="px-2 py-0.5 rounded-md art-inset">${label}: ${pts}</span>`).join('');
+            ...terrainRows(totals).map(r => [r.label, r.pts, r.dot]),
+            [t.animalsTitle, totals.animalsTotal, 'bg-amberCard'],
+            ...(totals.standaloneSpirit > 0 ? [[t.categories.spiritBonus, totals.standaloneSpirit, 'bg-sageSpirit']] : []),
+            ...(totals.sanctuariesTotal > 0 ? [[t.sanctuariesTitle, totals.sanctuariesTotal, 'bg-sanctuaryTeal']] : []),
+            ...(totals.whispersTotal > 0 ? [[t.whispersTitle, totals.whispersTotal, 'bg-whispersPlum']] : [])
+        ].map(([label, pts, dot]) => `
+    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border-2 border-ink/25 bg-cardSurface font-semibold text-ink">
+        <span class="w-2 h-2 rounded-full ${dot}"></span>${label}: ${pts}
+    </span>`).join('');
 
         return `
-            <section class="art-card rounded-2xl p-5 ${mobileVis}">
-                <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-lineSoft">
+            <section class="player-card rounded-2xl p-5 ${mobileVis}">
+                <div class="flex items-center justify-between gap-2 pb-3.5 border-b-2 border-ink/15">
                     <div class="flex items-center gap-2 flex-1 min-w-0">
-                        <span class="w-7 h-7 rounded-lg bg-parchmentDeep text-ink font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+                        <span class="hex hex-sm"><span>${idx + 1}</span></span>
                         <input type="text" value="${escapeAttr(player.name)}"
                             placeholder="${escapeAttr(t.playerNamePlaceholder)}"
                             oninput="updatePlayerName('${player.id}', this.value)"
-                            class="flex-1 min-w-0 px-3 py-1.5 rounded-xl art-inset font-bold text-sm sm:text-base text-ink focus:outline-none focus:ring-2 focus:ring-forest/40" />
+                            class="flex-1 min-w-0 px-3 py-1.5 rounded-xl art-card font-bold text-sm sm:text-base text-ink focus:outline-none focus:ring-2 focus:ring-forest/40" />
                     </div>
                     <button type="button" onclick="removePlayer('${player.id}')"
-                        class="px-3 py-1.5 rounded-xl border border-terracotta/25 bg-terracotta/10 hover:bg-terracotta/20 text-terracotta text-xs font-semibold transition-colors ${removeClass} inline-flex items-center gap-1">${ic('trash-2', 'w-3.5 h-3.5')}<span>${t.removeBtn}</span></button>
+                        class="art-card px-3 py-1.5 rounded-xl text-terracotta hover:bg-terracotta/10 text-xs font-bold ${removeClass} inline-flex items-center gap-1">${ic('trash-2', 'w-3.5 h-3.5')}<span>${t.removeBtn}</span></button>
                 </div>
 
                 <div class="mt-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <h3 class="text-sm font-bold text-ink flex items-center gap-1.5">${ic('map')}${t.terrainTitle}</h3>
-                        <div class="inline-flex rounded-xl art-inset p-1">${modeBtn('count', t.modeByCount)}${modeBtn('direct', t.modeDirect)}</div>
-                    </div>
+                    <h3 class="text-sm font-extrabold text-ink flex items-center gap-1.5 mb-3">${ic('map')}${t.terrainTitle}</h3>
                     <div class="space-y-2.5">${renderTerrainSection(player, totals)}</div>
                 </div>
 
@@ -759,32 +709,15 @@ function renderPlayers() {
                 ${renderSpiritSection(player, totals)}
                 ${renderCrescendoSection(player, totals)}
 
-                <div class="mt-5 pt-4 border-t-2 border-lineSoft">
+                <div class="mt-5 pt-4 border-t-2 border-ink">
                     <div class="flex flex-wrap gap-1.5 mb-3 text-[11px] font-medium text-inkMuted">${chips}</div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm sm:text-base font-bold text-ink inline-flex items-center gap-1.5">${ic('calculator')}${t.totalScoreLabel}</span>
-                        <span class="text-2xl font-bold text-forest">${totals.total} ${t.ptsUnit}</span>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm sm:text-base font-extrabold text-ink inline-flex items-center gap-1.5">${ic('calculator')}${t.totalScoreLabel}</span>
+                        <span class="hex hex-lg" role="img" aria-label="${totals.total} ${t.ptsUnit}"><span>${totals.total}<small>${t.ptsUnit}</small></span></span>
                     </div>
                 </div>
             </section>`;
     }).join('');
-
-    // renderTokenTracker();
-}
-
-function openRulesModal() {
-    const t = tr();
-    // หัวข้อวิญญาณสร้างจาก SPIRIT_CATALOG โดยตรง ไม่ต้องเขียนซ้ำ
-    const sections = [...t.rulesSections, {
-        title: t.rulesSpiritTitle,
-        items: Object.values(SPIRIT_CATALOG).map(s => `${s.name[currentLang] || s.name.th}: ${s.hint[currentLang] || s.hint.th}`)
-    }];
-    $('rules-modal-body').innerHTML = sections.map(sec => `
-        <div class="art-inset rounded-xl p-3.5">
-            <div class="font-bold text-sm text-ink mb-1.5">${sec.title}</div>
-            <ul class="space-y-1 text-xs sm:text-sm text-inkMuted list-disc pl-4">${sec.items.map(it => `<li>${it}</li>`).join('')}</ul>
-        </div>`).join('');
-    modal('rules-modal', true);
 }
 
 function showSummaryModal() {
@@ -867,38 +800,41 @@ function showSummaryModal() {
         if (globalSettings.sanctuariesEnabled) cells.push({ label: t.sanctuariesTitle, val: tot.sanctuariesTotal, dot: 'bg-sanctuaryTeal' });
         if (globalSettings.whispersEnabled) cells.push({ label: t.whispersTitle, val: tot.whispersTotal, dot: 'bg-whispersPlum' });
 
-        const breakdownGrid = cells.map(cell => `
-            <div class="bg-cardSurface border border-lineSoft rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
-                <span class="flex items-center gap-1.5 text-[11px] text-inkMuted min-w-0">
-                    <span class="w-1.5 h-3 rounded-full shrink-0 ${cell.dot}"></span>
-                    <span class="break-words">${escapeAttr(cell.label)}</span>
-                </span>
-                <span class="text-xs font-bold text-ink shrink-0">${cell.val}</span>
-            </div>`).join('');
+        const lightBg = d => /bg-(meadow|amberCard)/.test(d);
+        const breakdownGrid = cells.map(c => `
+    <div class="stat-tile">
+        <span class="stat-num ${c.dot} ${lightBg(c.dot) ? 'text-ink' : 'text-white'}">${c.val}</span>
+        <span class="stat-label">${escapeAttr(c.label)}</span>
+    </div>`).join('');
 
+        const segs = [
+            ...cells.filter(c => c.dot !== 'bg-sageSpirit').map(c => [c.dot, parseInt(String(c.val).replace('+', ''), 10) || 0]),
+            ...(tot.standaloneSpirit > 0 ? [['bg-sageSpirit', tot.standaloneSpirit]] : [])
+        ].filter(([, n]) => n > 0);
+        const segSum = segs.reduce((s, [, n]) => s + n, 0);
+        const barHtml = segSum > 0
+            ? `<div class="stack-bar" aria-hidden="true">${segs.map(([d, n]) => `<span class="${d}" style="width:${(n / segSum * 100).toFixed(1)}%"></span>`).join('')}</div>`
+            : '';
         return `
-            <div class="rounded-2xl p-3.5 sm:p-4 border ${isWinner ? 'bg-forest/8 border-forest/40' : 'art-inset'}">
-                <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
-                    <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ${isWinner ? 'bg-forest text-white' : 'bg-cardSurface border border-lineSoft text-ink'}">${t.rankLabel}${entry.rank}</span>
-                        <span class="text-sm sm:text-base font-bold text-ink break-words">${escapeAttr(entry.displayName)}</span>
-                        <span class="text-xs text-inkMuted shrink-0">(${t.boards[board]})</span>
-                        ${badgeHtml}${subNoteHtml}
-                    </div>
-                    <div class="text-right shrink-0">
-                        <span class="text-lg sm:text-xl font-bold ${isWinner ? 'text-forest' : 'text-ink'}">${tot.total}</span>
-                        <span class="text-xs font-semibold ${isWinner ? 'text-forest' : 'text-inkMuted'} ml-0.5">${t.ptsUnit}</span>
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">${breakdownGrid}</div>
-            </div>`;
+    <div class="rounded-2xl p-3.5 sm:p-4 ${isWinner ? 'winner-card' : 'rank-card'}">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                <span class="hex hex-sm ${isWinner ? 'hex-gold' : ''}" role="img" aria-label="${t.rankLabel}${entry.rank}"><span>${entry.rank}</span></span>
+                <span class="text-sm sm:text-base font-bold text-ink break-words">${escapeAttr(entry.displayName)}</span>
+                <span class="text-xs text-inkMuted shrink-0">(${t.boards[board]})</span>
+                ${badgeHtml}${subNoteHtml}
+            </div>
+            <span class="hex hex-md ${isWinner ? 'hex-gold' : ''}" role="img" aria-label="${tot.total} ${t.ptsUnit}"><span>${tot.total}<small>${t.ptsUnit}</small></span></span>
+        </div>
+        ${barHtml}
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${breakdownGrid}</div>
+    </div>`;
     }).join('');
 
     $('leaderboard-list').innerHTML = tiebreakerHtml + cardsHtml;
     modal('summary-modal', true);
 }
 
-// renderPlayers() เรียก renderTokenTracker() เองทุกครั้ง จึงไม่ต้องเรียกซ้ำที่นี่
 function renderAll() {
     renderHeader();
     renderMobileTabs();
@@ -910,4 +846,122 @@ window.addEventListener('DOMContentLoaded', () => {
     enforceAllLimits();
     document.documentElement.lang = currentLang;
     renderAll();
+});
+
+Object.assign(I18N.th, {
+    appSubtitle: 'เกมหลักและภาคเสริม Crescendo (กระดานส่วนตัวด้าน A–D)',
+    footerText: 'เครื่องมือช่วยนับคะแนนที่ไม่เป็นทางการ ไม่เกี่ยวข้องกับ Libellud / Asmodee',
+
+    settingsModalTitle: 'ตั้งค่าด้านกระดานและโมดูลเสริม',
+    settingsModalSubtitle: 'ใช้กับผู้เล่นทุกคนพร้อมกัน (ทุกคนต้องเล่นกระดานส่วนตัวด้านเดียวกัน)',
+    boardLabel: 'ด้านของกระดานส่วนตัว',
+    globalExpLabel: 'โมดูลเสริม Crescendo',
+    boards: { A: 'ด้าน A', B: 'ด้าน B', C: 'ด้าน C', D: 'ด้าน D' },
+    boardHint: {
+        A: 'ด้าน A (แม่น้ำ): นับเฉพาะแม่น้ำสายที่ดีที่สุดเพียงสายเดียว วัดเป็นจำนวนโทเค็นตามเส้นทางสั้นที่สุดจากปลายถึงปลาย (รวมปลายทั้งสอง) ยาว 1–6 โทเค็นได้ 0 / 2 / 5 / 8 / 11 / 15 แต้ม และ +4 แต้มต่อโทเค็นที่เกินลำดับที่ 6',
+        B: 'ด้าน B (เกาะ): ช่องหรือกลุ่มช่องที่ถูกโทเค็นสีน้ำเงินแบ่งแยกออกจากกันนับเป็น 1 เกาะ เกาะละ 5 แต้ม (มีอย่างน้อย 1 เกาะเสมอ แม้ไม่ได้ใช้น้ำแบ่งเลย)',
+        C: 'ด้าน C: อาคารได้ 8 แต้ม แต่ต้องมีโทเค็นสีต่างกันอย่างน้อย 4 สีล้อมรอบ (จาก 6 สี รวมสีแดง) นับเฉพาะโทเค็นบนสุดของแต่ละช่อง หากไม่ครบเงื่อนไขได้ 0 แต้ม (ด้านนี้ไม่มีช่องตรงกลางกระดาน)',
+        D: 'ด้าน D: ช่องแห้งจะกลายเป็นช่องปกติเมื่อติดกับน้ำ ต้นไม้สูง 1 / 2 / 3 ชั้นบนช่องปกติได้ 2 / 4 / 9 แต้ม ทุ่งหญ้าได้ 6 แต้มต่อกลุ่มเมื่อมีอย่างน้อย 1 โทเค็นอยู่บนช่องปกติ ส่วนที่ยังอยู่บนช่องแห้งตอนจบเกมได้ 0 แต้ม'
+    },
+    toastBoardChangedReset: 'เปลี่ยนด้านกระดานแล้ว คะแนนทั้งหมดถูกรีเซ็ต',
+
+    // ภูมิทัศน์ (Landscapes)
+    terrainTitle: 'คะแนนภูมิทัศน์ (Landscapes)',
+    level1Label: 'สูง 1 ชั้น',
+    level2Label: 'สูง 2 ชั้น',
+    level3Label: 'สูง 3 ชั้น',
+    fieldGroupsLabel: 'จำนวนทุ่งหญ้า (โทเค็นเหลืองติดกัน 2+ ช่อง)',
+    buildingsCountLabel: 'จำนวนอาคารที่ได้คะแนน (ตามเงื่อนไขสีล้อมรอบ)',
+    riverLengthLabel: 'ความยาวแม่น้ำสายที่ดีที่สุด (จำนวนโทเค็น)',
+    islandsCountLabel: 'จำนวนเกาะ (เกาะละ 5 แต้ม · มีอย่างน้อย 1 เกาะ)',
+    terrainHints: {
+        trees: 'ต้นไม้ = โทเค็นเขียว 1 อัน วางบนโทเค็นน้ำตาล 0–2 อัน (สูง 1–3 ชั้น) ได้ 1 / 3 / 7 แต้ม (ด้าน D ดูที่ตั้งค่า)',
+        mountains: 'ภูเขา = โทเค็นเทา 1–3 ชั้น ได้ 1 / 3 / 7 แต้ม แต่ต้องติดกับภูเขาอื่นอย่างน้อย 1 ลูก ถ้าไม่ติดได้ 0 แต้ม (กรอกเฉพาะลูกที่ได้คะแนน)',
+        fields: 'ทุ่งหญ้า = โทเค็นเหลืองติดกันตั้งแต่ 2 อัน ได้ 5 แต้มต่อกลุ่ม ไม่ว่ากลุ่มจะใหญ่แค่ไหน (ด้าน D ได้ 6 แต้ม)',
+        buildings: 'อาคาร = โทเค็นแดง 1 อัน วางบนโทเค็นน้ำตาล เทา หรือแดง ได้ 5 แต้มเมื่อมีโทเค็นต่างสีอย่างน้อย 3 สีล้อมรอบ (ด้าน C: 8 แต้ม / 4 สี) นับเฉพาะโทเค็นบนสุด'
+    },
+    categories: {
+        trees: 'ต้นไม้', mountains: 'ภูเขา', fields: 'ทุ่งหญ้า', buildings: 'อาคาร',
+        river: 'แม่น้ำ', islands: 'เกาะ', spiritBonus: 'โบนัสวิญญาณ'
+    },
+
+    // การ์ดสัตว์ / วิญญาณ
+    animalsHint: 'คะแนนของแต่ละการ์ด = ตัวเลขในช่องบนสุดที่ยังไม่มีลูกบาศก์สัตว์วางทับ นับได้แม้การ์ดยังวางไม่ครบ (ถ้ายังไม่ได้วางเลย = 0 แต้ม)',
+    spiritTitle: 'วิญญาณแห่งธรรมชาติ (Nature\'s Spirit)',
+    spiritNone: 'ไม่ใช้วิญญาณ',
+    spiritCustom: 'กำหนดเอง (เช่น การ์ดโปรโม/ภาคเสริมอื่น)',
+    spiritHint: 'ได้คะแนนเมื่อวางลูกบาศก์วิญญาณบนกระดานแล้วเท่านั้น และนับเพิ่มจากคะแนนปกติของภูมิทัศน์ (เลือกได้ 1 ใบต่อคน)',
+
+    // Crescendo
+    sanctuariesTitle: 'วิหารศักดิ์สิทธิ์',
+    sanctuarySpacesLabel: 'จำนวนช่องข้างเคียงที่โทเค็นบนสุดตรงกับสีของ Sanctuary ที่สร้างเสร็จ (x3 แต้ม)',
+    sanctuariesHint: 'นับเฉพาะ Sanctuary ที่สร้างเสร็จ: แต่ละแผ่นได้ 3 แต้มต่อช่องข้างเคียงที่โทเค็นบนสุดเป็นสีใดสีหนึ่งในสองสีของแผ่นนั้น แล้วรวมทุกแผ่น',
+    whispersTitle: 'เสียงกระซิบ',
+    whispersSoloLabel: 'ช่องที่มี Whisper cube ลำพัง (x2 แต้ม)',
+    whispersSharedLabel: 'ช่องที่มี Whisper cube ร่วมกับลูกบาศก์สัตว์/วิญญาณ (x5 แต้ม)',
+    whispersHint: 'นับเป็นรายช่อง: ช่องละ 1 Whisper cube และอยู่ร่วมช่องกับลูกบาศก์สัตว์หรือวิญญาณได้',
+
+    // สรุปผล / ตัดสินเสมอ
+    summarySubtitle: 'แยกคะแนนรายหมวดเหมือนใบนับคะแนนของเกม เรียงตามคะแนนรวมสูงสุด',
+    tiebreakerTitle: 'ตัดสินกรณีคะแนนเท่ากัน (ตามคู่มือ)',
+    tiebreakerDesc: 'คะแนนรวมสูงสุดเท่ากัน ผู้ที่วางลูกบาศก์สัตว์ (Animal cubes) บนกระดานส่วนตัวได้มากกว่าเป็นผู้ชนะ หากยังเท่ากันถือว่าชนะร่วมกัน',
+    tiebreakerCubesLabel: 'ลูกบาศก์สัตว์ที่วางบนกระดาน:',
+    resetDesc: 'ต้องการล้างคะแนน การ์ดสัตว์ วิญญาณแห่งธรรมชาติ และคะแนนโมดูลเสริมของทุกคนกลับเป็น 0 ใช่หรือไม่ (ชื่อและจำนวนผู้เล่นจะยังคงอยู่)'
+});
+
+Object.assign(I18N.en, {
+    appSubtitle: 'Base game & Crescendo expansion (Personal board Sides A–D)',
+    footerText: 'Unofficial scoring helper, not affiliated with Libellud / Asmodee',
+
+    settingsModalTitle: 'Board Side & Module Settings',
+    settingsModalSubtitle: 'Applies to all players at once (everyone must use the same Personal board side)',
+    boardLabel: 'Personal board side',
+    globalExpLabel: 'Crescendo modules',
+    boards: { A: 'Side A', B: 'Side B', C: 'Side C', D: 'Side D' },
+    boardHint: {
+        A: 'Side A (River): only your best river scores. Count its tokens along the shortest path, ends included: 1–6 tokens = 0 / 2 / 5 / 8 / 11 / 15 pts, plus 4 pts for each token beyond the 6th.',
+        B: 'Side B (Islands): each space or group of spaces separated by blue tokens is an Island, worth 5 pts (you always have at least 1 Island).',
+        C: 'Side C: a Building scores 8 pts only if surrounded by at least 4 tokens of different colors (out of 6, red included), counting top tokens only; otherwise 0. No center space on this side.',
+        D: 'Side D: a dry space becomes ordinary when adjacent to Water. On ordinary spaces Trees of height 1 / 2 / 3 score 2 / 4 / 9 pts, and a Field scores 6 pts if at least one of its tokens is on an ordinary space. Anything still on a dry space at the end scores 0.'
+    },
+    toastBoardChangedReset: 'Board side changed. All scores have been reset.',
+
+    terrainTitle: 'Landscape Scoring',
+    level1Label: 'Height 1',
+    level2Label: 'Height 2',
+    level3Label: 'Height 3',
+    fieldGroupsLabel: 'Fields (2+ contiguous yellow tokens)',
+    buildingsCountLabel: 'Scoring Buildings (surrounding-color rule met)',
+    riverLengthLabel: 'Best River length (tokens)',
+    islandsCountLabel: 'Islands (5 pts each · at least 1)',
+    terrainHints: {
+        trees: 'Tree = 1 green token on 0–2 brown tokens (height 1–3): 1 / 3 / 7 pts (Side D: see settings).',
+        mountains: 'Mountain = 1–3 gray tokens: 1 / 3 / 7 pts, but only if adjacent to another Mountain (otherwise 0). Enter scoring Mountains only.',
+        fields: 'Field = 2+ contiguous yellow tokens: 5 pts per Field, however large (Side D: 6 pts).',
+        buildings: 'Building = 1 red token on a brown, gray, or red token: 5 pts if surrounded by at least 3 different colors (Side C: 8 pts / 4 colors). Top tokens only.'
+    },
+    categories: {
+        trees: 'Trees', mountains: 'Mountains', fields: 'Fields', buildings: 'Buildings',
+        river: 'River', islands: 'Islands', spiritBonus: 'Spirit Bonus'
+    },
+
+    animalsHint: 'Each card scores the number on its topmost space without an Animal cube, even if the card is incomplete (a card with no cubes placed = 0 pts).',
+    spiritTitle: 'Nature\'s Spirit (1 card max)',
+    spiritNone: 'No Spirit',
+    spiritCustom: 'Custom (e.g. promo / other expansion card)',
+    spiritHint: 'Scores only once its Nature\'s Spirit cube is on your Personal board, in addition to your normal Landscape points.',
+
+    sanctuariesTitle: 'Sanctuaries',
+    sanctuarySpacesLabel: 'Adjacent spaces whose top token matches a Completed Sanctuary\'s colors (x3 pts)',
+    sanctuariesHint: 'Completed Sanctuaries only: each scores 3 pts per adjacent space whose top token matches either of its two colors. Add up all Sanctuaries.',
+    whispersTitle: 'Whispers',
+    whispersSoloLabel: 'Spaces with a lone Whisper cube (x2 pts)',
+    whispersSharedLabel: 'Spaces with a Whisper cube + Animal/Spirit cube (x5 pts)',
+    whispersHint: 'Counted per space: at most 1 Whisper cube per space, and it may share a space with an Animal or Nature\'s Spirit cube.',
+
+    summarySubtitle: 'Category breakdown like the game\'s scoresheet, ranked by total score',
+    tiebreakerTitle: 'Tiebreaker (per rulebook)',
+    tiebreakerDesc: 'Top scores are tied. The player who has placed the most Animal cubes on their Personal board wins; if still tied, the victory is shared.',
+    tiebreakerCubesLabel: 'Animal cubes on board:',
+    resetDesc: 'Reset all scores, animal cards, Nature\'s Spirit choices, and module counters for all players back to 0? Player names and player count will be kept.'
 });
