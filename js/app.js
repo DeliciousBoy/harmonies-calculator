@@ -867,17 +867,20 @@ window.addEventListener('DOMContentLoaded', () => {
 
 (function () {
     const SEL = 'button.art-card, button.press, .add-tile';
-    const HAPTIC_MS = 40;
+
+    // ปรับค่าตรงนี้: ตัวเลข = ms, อาเรย์ = [สั่น, หยุด, สั่น, ...]
+    const HAPTIC_LIGHT = 50;            // ปุ่มทั่วไป (+/−, เพิ่มการ์ด)
+    const HAPTIC_STRONG = [40, 25, 40]; // ปุ่มเด่น (สรุปผล, ยืนยันรีเซ็ต)
+
+    const canVibrate = typeof navigator.vibrate === 'function';
 
     document.addEventListener('pointerdown', e => {
         const el = e.target.closest(SEL);
         if (!el || el.disabled) return;
         el.classList.add('is-pressed');
-        if (e.pointerType !== 'mouse') {
-            const r = typeof navigator.vibrate === 'function'
-                ? (navigator.vibrate(HAPTIC_MS) ? 'ok' : 'blocked')
-                : 'unsupported';
-            showToast('vibrate: ' + r);
+        if (canVibrate && e.pointerType !== 'mouse') {
+            const strong = el.matches('button.press');
+            navigator.vibrate(strong ? HAPTIC_STRONG : HAPTIC_LIGHT);
         }
         const off = () => {
             el.classList.remove('is-pressed');
