@@ -31,6 +31,9 @@ const __iconCache = new Map();
 function ic(name, cls = 'w-4 h-4') {
     const key = name + '|' + cls;
     if (__iconCache.has(key)) return __iconCache.get(key);
+
+    const isSpirit = name.startsWith('spirit-');
+
     const nodes = ICON_NODES[name];
     if (!nodes) {
         console.warn('ไม่พบไอคอน:', name);
@@ -38,7 +41,7 @@ function ic(name, cls = 'w-4 h-4') {
     }
     const inner = nodes.map(([tag, attrs]) =>
         `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls} shrink-0" aria-hidden="true">${inner}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${isSpirit ? '#292520' : 'currentColor'}" stroke-width="${isSpirit ? 1.5 : 2}" stroke-linecap="round" stroke-linejoin="round" class="${cls} shrink-0" aria-hidden="true">${inner}</svg>`;
     __iconCache.set(key, svg);
     return svg;
 }
