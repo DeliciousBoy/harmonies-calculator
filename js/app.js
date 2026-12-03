@@ -863,3 +863,18 @@ window.addEventListener('DOMContentLoaded', () => {
     document.documentElement.lang = currentLang;
     renderAll();
 });
+
+(function () {
+    const SEL = 'button.art-card, button.press, .add-tile';
+    document.addEventListener('pointerdown', e => {
+        const el = e.target.closest(SEL);
+        if (!el || el.disabled) return;
+        el.classList.add('is-pressed');
+        if (navigator.vibrate && e.pointerType === 'touch') navigator.vibrate(8);
+        const off = () => {
+            el.classList.remove('is-pressed');
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.removeEventListener(t, off));
+        };
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, off));
+    });
+})();
