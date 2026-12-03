@@ -864,21 +864,20 @@ window.addEventListener('DOMContentLoaded', () => {
     renderAll();
 });
 
+
 (function () {
     const SEL = 'button.art-card, button.press, .add-tile';
-    const HAPTIC_MS = 20;
-
-    function haptic() {
-        if (typeof navigator.vibrate !== 'function') return 'unsupported';
-        return navigator.vibrate(HAPTIC_MS) ? 'ok' : 'blocked';
-    }
+    const HAPTIC_MS = 40;
 
     document.addEventListener('pointerdown', e => {
         const el = e.target.closest(SEL);
         if (!el || el.disabled) return;
         el.classList.add('is-pressed');
         if (e.pointerType !== 'mouse') {
-            const result = haptic();
+            const r = typeof navigator.vibrate === 'function'
+                ? (navigator.vibrate(HAPTIC_MS) ? 'ok' : 'blocked')
+                : 'unsupported';
+            showToast('vibrate: ' + r);
         }
         const off = () => {
             el.classList.remove('is-pressed');
