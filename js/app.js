@@ -771,24 +771,24 @@ function showSummaryModal() {
     let tiebreakerHtml = '';
     if (hasTopTie) {
         const tiedInputs = entries.filter(e => e.totals.total === maxScore).map(tp => `
-            <div class="bg-cardSurface border border-lineSoft rounded-xl px-3 py-2 flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-ink truncate">${escapeAttr(tp.displayName)}</span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-[11px] text-inkMuted">${t.tiebreakerCubesLabel}</span>
-                    <input type="number" min="0" value="${tp.cubes}"
-                        onchange="setTiebreakerCubes('${tp.player.id}', this.value)"
-                        onclick="this.select()" onfocus="this.select()"
-                        class="w-12 h-7 text-center text-xs font-bold text-ink bg-parchment border border-lineSoft rounded-lg focus:outline-none focus:border-amberCard" />
-                </div>
-            </div>`).join('');
+        <div class="bg-cardSurface border-2 border-ink/20 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-ink truncate">${escapeAttr(tp.displayName)}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[11px] text-inkMuted">${t.tiebreakerCubesLabel}</span>
+                <input type="number" min="0" value="${tp.cubes}"
+                    onchange="setTiebreakerCubes('${tp.player.id}', this.value)"
+                    onclick="this.select()" onfocus="this.select()"
+                    class="w-12 h-8 text-center text-sm font-bold text-ink art-card rounded-lg focus:outline-none focus:ring-2 focus:ring-amberCard/40" />
+            </div>
+        </div>`).join('');
         tiebreakerHtml = `
-            <div class="rounded-2xl p-3.5 sm:p-4 bg-amberCard/10 border border-amberCard/35 space-y-2.5">
-                <div>
-                    <h3 class="text-xs sm:text-sm font-bold text-amberCard">${t.tiebreakerTitle}</h3>
-                    <p class="text-[11px] text-inkMuted mt-0.5 leading-relaxed">${t.tiebreakerDesc}</p>
-                </div>
+        <div class="cat-block">
+            ${band(t.tiebreakerTitle, 'bg-amberCard', 'paw-print', '', 'animals')}
+            <div class="cat-body">
+                <p class="text-[11px] text-inkMuted leading-relaxed mb-2.5">${t.tiebreakerDesc}</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${tiedInputs}</div>
-            </div>`;
+            </div>
+        </div>`;
     }
 
     const cardsHtml = ranked.map(entry => {
@@ -797,13 +797,14 @@ function showSummaryModal() {
         const isWinner = !isNoScore && entry.rank === 1;
         const isCoWinner = isWinner && firstPlaceCount > 1;
         const wonByCubes = isWinner && hasTopTie && firstPlaceCount === 1;
-        const badge = (cls, text) => `<span class="px-2 py-0.5 rounded-md ${cls} text-[11px] font-bold shrink-0">${text}</span>`;
+        const badge = (cls, text) => `<span class="px-2 py-0.5 rounded-md border-2 border-ink ${cls} text-[11px] font-bold shrink-0">${text}</span>`;
+
 
         let badgeHtml = '';
-        if (isNoScore) badgeHtml = badge('bg-parchmentDeep text-inkMuted', t.noScoreStatus);
-        else if (isCoWinner) badgeHtml = badge('bg-amberCard/15 text-amberCard', t.coWinnerBadge);
-        else if (isWinner) badgeHtml = badge('bg-forest/15 text-forest', t.winnerBadge);
-        const subNoteHtml = wonByCubes ? badge('bg-amberCard/15 text-amberCard', `${t.tiebreakerWonByCubes} (${entry.cubes})`) : '';
+        if (isNoScore) badgeHtml = badge('bg-parchmentDeep text-ink', t.noScoreStatus);
+        else if (isCoWinner) badgeHtml = badge('bg-meadow text-ink', t.coWinnerBadge);
+        else if (isWinner) badgeHtml = badge('bg-forest text-white', t.winnerBadge);
+        const subNoteHtml = wonByCubes ? badge('bg-meadow text-ink', `${t.tiebreakerWonByCubes} (${entry.cubes})`) : '';
 
         const cells = [
             ...terrainRows(tot).map(r => ({ label: r.label, val: r.pts, dot: r.dot })),
