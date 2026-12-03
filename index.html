@@ -69,9 +69,9 @@
                 <span class="w-0.5 h-6 bg-ink/25 mx-1" aria-hidden="true"></span>
 
                 <button type="button" onclick="addPlayer()" id="btn-add-player"
-                    class="art-card h-9 min-w-9 px-2.5 sm:px-3 rounded-xl text-forest hover:bg-forest/10 font-bold text-sm cursor-pointer"></button>
+                    class="art-card h-9 min-w-9 sm:min-w-[7.5rem] px-2.5 sm:px-3 rounded-xl text-forest hover:bg-forest/10 font-bold text-sm cursor-pointer"></button>
                 <button type="button" onclick="showSummaryModal()" id="btn-summary"
-                    class="press h-9 min-w-9 px-2.5 sm:px-3 rounded-xl bg-forest hover:bg-[#238045] text-white border-2 border-ink shadow-[0_2px_0_#292520] font-bold text-sm cursor-pointer"></button>
+                    class="press h-9 min-w-9 sm:min-w-[7.5rem] px-2.5 sm:px-3 rounded-xl bg-forest hover:bg-[#238045] text-white border-2 border-ink shadow-[0_2px_0_#292520] font-bold text-sm cursor-pointer"></button>
             </div>
         </div>
     </header>
@@ -107,7 +107,11 @@
                     <p id="ui-global-board-hint"
                         class="text-xs text-inkMuted leading-relaxed pt-1 border-t border-lineSoft"></p>
                 </div>
-
+                <div class="art-inset rounded-xl p-3.5 flex flex-col gap-2.5">
+                    <span id="ui-global-spirit-label" class="text-xs sm:text-sm font-bold text-ink"></span>
+                    <button type="button" onclick="toggleGlobal('spiritsEnabled')" id="btn-global-spirits"
+                        class="press px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer text-center"></button>
+                </div>
                 <div class="art-inset rounded-xl p-3.5 flex flex-col gap-2.5">
                     <span id="ui-global-exp-label" class="text-xs sm:text-sm font-bold text-ink"></span>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -126,7 +130,7 @@
         </div>
     </div>
 
-    <!-- Final Standings Modal -->
+    <!-- Results Modal -->
     <div id="summary-modal" class="hidden fixed inset-0 bg-ink/50 z-40 flex items-center justify-center p-3 sm:p-4">
         <div class="modal-card rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col">
             <div class="modal-head on-light bg-meadow">

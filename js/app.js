@@ -3,7 +3,7 @@
 /* ===================== สถานะและตัวช่วยพื้นฐาน ===================== */
 
 let currentLang = 'th';
-let globalSettings = { board: 'A', sanctuariesEnabled: false, whispersEnabled: false };
+let globalSettings = { board: 'A', sanctuariesEnabled: false, whispersEnabled: false, spiritsEnabled: false };
 let players = [];
 let activeMobilePlayerId = null;
 
@@ -88,7 +88,8 @@ function sanitizeGlobalSettings(raw) {
     return {
         board: ['A', 'B', 'C', 'D'].includes(r.board) ? r.board : 'A',
         sanctuariesEnabled: Boolean(r.sanctuariesEnabled),
-        whispersEnabled: Boolean(r.whispersEnabled)
+        whispersEnabled: Boolean(r.whispersEnabled),
+        spiritsEnabled: Boolean(r.spiritsEnabled),
     };
 }
 
@@ -158,6 +159,11 @@ function loadData() {
         } else {
             useDefaults();
         }
+
+        if (!('spiritsEnabled' in asObj(parsed.globalSettings))) {
+            globalSettings.spiritsEnabled = players.some(p => p.spirit.type !== 'none');
+        }
+
         activeMobilePlayerId = players.some(p => p.id === parsed.activeMobilePlayerId) ? parsed.activeMobilePlayerId : players[0].id;
     } catch (e) {
         currentLang = 'th';
@@ -237,9 +243,32 @@ function setGlobalBoard(side) {
 }
 
 function toggleGlobal(key) {
+    const turningOffSpirits = key === 'spiritsEnabled' && globalSettings.spiritsEnabled;
+    const hadSpirits = turningOffSpirits && players.some(p => p.spirit.type !== 'none');
+    const snapshot = hadSpirits ? JSON.stringify(players.map(p => p.spirit)) : null;
+
     globalSettings[key] = !globalSettings[key];
+    if (turningOffSpirits) {
+        players.forEach(p => {
+            p.spirit = { type: 'none', countA: 0, countB: 0, customPoints: 0, customCategory: 'spiritBonus' };
+        });
+    }
     saveData();
     renderAll();
+
+    if (hadSpirits) {
+        const t = tr();
+        showToast(t.toastSpiritsCleared, {
+            label: t.undoBtn,
+            onClick: () => {
+                const prev = JSON.parse(snapshot);
+                players.forEach((p, i) => { if (prev[i]) p.spirit = prev[i]; });
+                globalSettings.spiritsEnabled = true;
+                saveData();
+                renderAll();
+            }
+        });
+    }
 }
 
 /** target: 'terrain' (terrainMode) หรือ 'sanctuaries' (sanctuaries.mode) */
@@ -406,6 +435,7 @@ function renderHeader() {
 
     setText('ui-global-board-label', t.boardLabel);
     setText('ui-global-exp-label', t.globalExpLabel);
+    setText('ui-global-spirit-label', t.globalSpiritLabel);
     setText('ui-global-board-hint', t.boardHint[globalSettings.board]);
     setText('settings-modal-title', t.settingsModalTitle);
     setText('settings-modal-subtitle', t.settingsModalSubtitle);
@@ -425,11 +455,12 @@ function renderHeader() {
     `).join('');
 
     [
-        ['btn-global-sanctuaries', 'sanctuariesEnabled', 'landmark', t.sanctuariesTitle, 'bg-sanctuaryTeal border-sanctuaryTeal'],
-        ['btn-global-whispers', 'whispersEnabled', 'ear', t.whispersTitle, 'bg-whispersPlum border-whispersPlum']
+        ['btn-global-sanctuaries', 'sanctuariesEnabled', 'landmark', t.sanctuariesTitle, 'bg-sanctuaryTeal'],
+        ['btn-global-whispers', 'whispersEnabled', 'ear', t.whispersTitle, 'bg-whispersPlum'],
+        ['btn-global-spirits', 'spiritsEnabled', 'sparkles', t.spiritToggleLabel, 'bg-sageSpirit']
     ].forEach(([id, key, icon, label, onClass]) => {
         const on = globalSettings[key];
-        $(id).innerHTML = withIcon(icon, `${label}: ${on ? 'ON' : 'OFF'}`);
+        $(id).innerHTML = withIcon(icon, `${label}: ${on ? t.toggleOn : t.toggleOff}`);
         $(id).className = `press px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${on ? onClass + ' text-white border-2 border-ink shadow-[0_2px_0_#292520]' : 'art-card text-inkMuted hover:text-ink'}`;
     });
 }
@@ -444,8 +475,7 @@ function renderMobileTabs() {
         return `
             <button type="button" onclick="selectMobilePlayer('${p.id}')"
                 class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${active ? 'bg-forest text-white border-2 border-ink shadow-[0_2px_0_#292520]' : 'art-card text-ink hover:bg-parchmentDeep'}">
-                ${ic('user', 'w-3.5 h-3.5 inline -mt-0.5 mr-1')}<span>${escapeAttr(label)}</span>
-                <span class="ml-1 opacity-85">(${calcPlayerTotals(p).total})</span>
+               ${ic('user', 'w-3.5 h-3.5 inline -mt-0.5 mr-1')}<span>${escapeAttr(label)}</span>
             </button>`;
     }).join('');
 }
@@ -547,6 +577,7 @@ function renderAnimalsSection(player, totals) {
 }
 
 function renderSpiritSection(player, totals) {
+    if (!globalSettings.spiritsEnabled) return '';
     const t = tr();
     const sp = player.spirit || {};
     const stype = sp.type || 'none';
@@ -594,12 +625,12 @@ function renderSpiritSection(player, totals) {
     }
 
     const picker = `
-        <select onchange="setSpiritType('${pid}', this.value)"
-            class="w-full px-3 py-2 text-sm font-semibold art-card rounded-xl text-ink focus:outline-none focus:ring-2 ${ring}">
-            <option value="none" ${sel('none')}>${t.spiritNone}</option>
-            ${spiritOptions}
-            <option value="custom" ${sel('custom')}>${t.spiritCustom}</option>
-        </select>`;
+    <select onchange="setSpiritType('${pid}', this.value)"
+        class="w-full px-3 py-2 text-sm font-semibold art-card rounded-xl text-ink focus:outline-none focus:ring-2 ${ring}">
+        <option value="none" disabled hidden ${sel('none')}>${t.spiritNone}</option>
+        ${spiritOptions}
+        <option value="custom" ${sel('custom')}>${t.spiritCustom}</option>
+    </select>`;
 
     const head = band(t.spiritTitle, 'bg-sageSpirit', 'sparkles', hexScore(totals.spiritPoints, t.ptsUnit), 'spirit');
     return block(head, picker + bodyHtml);
@@ -675,16 +706,7 @@ function renderPlayers() {
         const mobileVis = player.id !== activeMobilePlayerId ? 'hidden lg:block' : 'block';
         const removeClass = players.length <= 1 ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer';
 
-        const chips = [
-            ...terrainRows(totals).map(r => [r.label, r.pts, r.dot]),
-            [t.animalsTitle, totals.animalsTotal, 'bg-amberCard'],
-            ...(totals.standaloneSpirit > 0 ? [[t.categories.spiritBonus, totals.standaloneSpirit, 'bg-sageSpirit']] : []),
-            ...(totals.sanctuariesTotal > 0 ? [[t.sanctuariesTitle, totals.sanctuariesTotal, 'bg-sanctuaryTeal']] : []),
-            ...(totals.whispersTotal > 0 ? [[t.whispersTitle, totals.whispersTotal, 'bg-whispersPlum']] : [])
-        ].map(([label, pts, dot]) => `
-    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border-2 border-ink/25 bg-cardSurface font-semibold text-ink">
-        <span class="w-2 h-2 rounded-full ${dot}"></span>${label}: ${pts}
-    </span>`).join('');
+
 
         return `
             <section class="player-card rounded-2xl p-5 ${mobileVis}">
@@ -709,13 +731,7 @@ function renderPlayers() {
                 ${renderSpiritSection(player, totals)}
                 ${renderCrescendoSection(player, totals)}
 
-                <div class="mt-5 pt-4 border-t-2 border-ink">
-                    <div class="flex flex-wrap gap-1.5 mb-3 text-[11px] font-medium text-inkMuted">${chips}</div>
-                    <div class="flex items-center justify-between gap-3">
-                        <span class="text-sm sm:text-base font-extrabold text-ink inline-flex items-center gap-1.5">${ic('calculator')}${t.totalScoreLabel}</span>
-                        <span class="hex hex-lg" role="img" aria-label="${totals.total} ${t.ptsUnit}"><span>${totals.total}<small>${t.ptsUnit}</small></span></span>
-                    </div>
-                </div>
+
             </section>`;
     }).join('');
 }
@@ -846,122 +862,4 @@ window.addEventListener('DOMContentLoaded', () => {
     enforceAllLimits();
     document.documentElement.lang = currentLang;
     renderAll();
-});
-
-Object.assign(I18N.th, {
-    appSubtitle: 'เกมหลักและภาคเสริม Crescendo (กระดานส่วนตัวด้าน A–D)',
-    footerText: 'เครื่องมือช่วยนับคะแนนที่ไม่เป็นทางการ ไม่เกี่ยวข้องกับ Libellud / Asmodee',
-
-    settingsModalTitle: 'ตั้งค่าด้านกระดานและโมดูลเสริม',
-    settingsModalSubtitle: 'ใช้กับผู้เล่นทุกคนพร้อมกัน (ทุกคนต้องเล่นกระดานส่วนตัวด้านเดียวกัน)',
-    boardLabel: 'ด้านของกระดานส่วนตัว',
-    globalExpLabel: 'โมดูลเสริม Crescendo',
-    boards: { A: 'ด้าน A', B: 'ด้าน B', C: 'ด้าน C', D: 'ด้าน D' },
-    boardHint: {
-        A: 'ด้าน A (แม่น้ำ): นับเฉพาะแม่น้ำสายที่ดีที่สุดเพียงสายเดียว วัดเป็นจำนวนโทเค็นตามเส้นทางสั้นที่สุดจากปลายถึงปลาย (รวมปลายทั้งสอง) ยาว 1–6 โทเค็นได้ 0 / 2 / 5 / 8 / 11 / 15 แต้ม และ +4 แต้มต่อโทเค็นที่เกินลำดับที่ 6',
-        B: 'ด้าน B (เกาะ): ช่องหรือกลุ่มช่องที่ถูกโทเค็นสีน้ำเงินแบ่งแยกออกจากกันนับเป็น 1 เกาะ เกาะละ 5 แต้ม (มีอย่างน้อย 1 เกาะเสมอ แม้ไม่ได้ใช้น้ำแบ่งเลย)',
-        C: 'ด้าน C: อาคารได้ 8 แต้ม แต่ต้องมีโทเค็นสีต่างกันอย่างน้อย 4 สีล้อมรอบ (จาก 6 สี รวมสีแดง) นับเฉพาะโทเค็นบนสุดของแต่ละช่อง หากไม่ครบเงื่อนไขได้ 0 แต้ม (ด้านนี้ไม่มีช่องตรงกลางกระดาน)',
-        D: 'ด้าน D: ช่องแห้งจะกลายเป็นช่องปกติเมื่อติดกับน้ำ ต้นไม้สูง 1 / 2 / 3 ชั้นบนช่องปกติได้ 2 / 4 / 9 แต้ม ทุ่งหญ้าได้ 6 แต้มต่อกลุ่มเมื่อมีอย่างน้อย 1 โทเค็นอยู่บนช่องปกติ ส่วนที่ยังอยู่บนช่องแห้งตอนจบเกมได้ 0 แต้ม'
-    },
-    toastBoardChangedReset: 'เปลี่ยนด้านกระดานแล้ว คะแนนทั้งหมดถูกรีเซ็ต',
-
-    // ภูมิทัศน์ (Landscapes)
-    terrainTitle: 'คะแนนภูมิทัศน์ (Landscapes)',
-    level1Label: 'สูง 1 ชั้น',
-    level2Label: 'สูง 2 ชั้น',
-    level3Label: 'สูง 3 ชั้น',
-    fieldGroupsLabel: 'จำนวนทุ่งหญ้า (โทเค็นเหลืองติดกัน 2+ ช่อง)',
-    buildingsCountLabel: 'จำนวนอาคารที่ได้คะแนน (ตามเงื่อนไขสีล้อมรอบ)',
-    riverLengthLabel: 'ความยาวแม่น้ำสายที่ดีที่สุด (จำนวนโทเค็น)',
-    islandsCountLabel: 'จำนวนเกาะ (เกาะละ 5 แต้ม · มีอย่างน้อย 1 เกาะ)',
-    terrainHints: {
-        trees: 'ต้นไม้ = โทเค็นเขียว 1 อัน วางบนโทเค็นน้ำตาล 0–2 อัน (สูง 1–3 ชั้น) ได้ 1 / 3 / 7 แต้ม (ด้าน D ดูที่ตั้งค่า)',
-        mountains: 'ภูเขา = โทเค็นเทา 1–3 ชั้น ได้ 1 / 3 / 7 แต้ม แต่ต้องติดกับภูเขาอื่นอย่างน้อย 1 ลูก ถ้าไม่ติดได้ 0 แต้ม (กรอกเฉพาะลูกที่ได้คะแนน)',
-        fields: 'ทุ่งหญ้า = โทเค็นเหลืองติดกันตั้งแต่ 2 อัน ได้ 5 แต้มต่อกลุ่ม ไม่ว่ากลุ่มจะใหญ่แค่ไหน (ด้าน D ได้ 6 แต้ม)',
-        buildings: 'อาคาร = โทเค็นแดง 1 อัน วางบนโทเค็นน้ำตาล เทา หรือแดง ได้ 5 แต้มเมื่อมีโทเค็นต่างสีอย่างน้อย 3 สีล้อมรอบ (ด้าน C: 8 แต้ม / 4 สี) นับเฉพาะโทเค็นบนสุด'
-    },
-    categories: {
-        trees: 'ต้นไม้', mountains: 'ภูเขา', fields: 'ทุ่งหญ้า', buildings: 'อาคาร',
-        river: 'แม่น้ำ', islands: 'เกาะ', spiritBonus: 'โบนัสวิญญาณ'
-    },
-
-    // การ์ดสัตว์ / วิญญาณ
-    animalsHint: 'คะแนนของแต่ละการ์ด = ตัวเลขในช่องบนสุดที่ยังไม่มีลูกบาศก์สัตว์วางทับ นับได้แม้การ์ดยังวางไม่ครบ (ถ้ายังไม่ได้วางเลย = 0 แต้ม)',
-    spiritTitle: 'วิญญาณแห่งธรรมชาติ (Nature\'s Spirit)',
-    spiritNone: 'ไม่ใช้วิญญาณ',
-    spiritCustom: 'กำหนดเอง (เช่น การ์ดโปรโม/ภาคเสริมอื่น)',
-    spiritHint: 'ได้คะแนนเมื่อวางลูกบาศก์วิญญาณบนกระดานแล้วเท่านั้น และนับเพิ่มจากคะแนนปกติของภูมิทัศน์ (เลือกได้ 1 ใบต่อคน)',
-
-    // Crescendo
-    sanctuariesTitle: 'วิหารศักดิ์สิทธิ์',
-    sanctuarySpacesLabel: 'จำนวนช่องข้างเคียงที่โทเค็นบนสุดตรงกับสีของ Sanctuary ที่สร้างเสร็จ (x3 แต้ม)',
-    sanctuariesHint: 'นับเฉพาะ Sanctuary ที่สร้างเสร็จ: แต่ละแผ่นได้ 3 แต้มต่อช่องข้างเคียงที่โทเค็นบนสุดเป็นสีใดสีหนึ่งในสองสีของแผ่นนั้น แล้วรวมทุกแผ่น',
-    whispersTitle: 'เสียงกระซิบ',
-    whispersSoloLabel: 'ช่องที่มี Whisper cube ลำพัง (x2 แต้ม)',
-    whispersSharedLabel: 'ช่องที่มี Whisper cube ร่วมกับลูกบาศก์สัตว์/วิญญาณ (x5 แต้ม)',
-    whispersHint: 'นับเป็นรายช่อง: ช่องละ 1 Whisper cube และอยู่ร่วมช่องกับลูกบาศก์สัตว์หรือวิญญาณได้',
-
-    // สรุปผล / ตัดสินเสมอ
-    summarySubtitle: 'แยกคะแนนรายหมวดเหมือนใบนับคะแนนของเกม เรียงตามคะแนนรวมสูงสุด',
-    tiebreakerTitle: 'ตัดสินกรณีคะแนนเท่ากัน (ตามคู่มือ)',
-    tiebreakerDesc: 'คะแนนรวมสูงสุดเท่ากัน ผู้ที่วางลูกบาศก์สัตว์ (Animal cubes) บนกระดานส่วนตัวได้มากกว่าเป็นผู้ชนะ หากยังเท่ากันถือว่าชนะร่วมกัน',
-    tiebreakerCubesLabel: 'ลูกบาศก์สัตว์ที่วางบนกระดาน:',
-    resetDesc: 'ต้องการล้างคะแนน การ์ดสัตว์ วิญญาณแห่งธรรมชาติ และคะแนนโมดูลเสริมของทุกคนกลับเป็น 0 ใช่หรือไม่ (ชื่อและจำนวนผู้เล่นจะยังคงอยู่)'
-});
-
-Object.assign(I18N.en, {
-    appSubtitle: 'Base game & Crescendo expansion (Personal board Sides A–D)',
-    footerText: 'Unofficial scoring helper, not affiliated with Libellud / Asmodee',
-
-    settingsModalTitle: 'Board Side & Module Settings',
-    settingsModalSubtitle: 'Applies to all players at once (everyone must use the same Personal board side)',
-    boardLabel: 'Personal board side',
-    globalExpLabel: 'Crescendo modules',
-    boards: { A: 'Side A', B: 'Side B', C: 'Side C', D: 'Side D' },
-    boardHint: {
-        A: 'Side A (River): only your best river scores. Count its tokens along the shortest path, ends included: 1–6 tokens = 0 / 2 / 5 / 8 / 11 / 15 pts, plus 4 pts for each token beyond the 6th.',
-        B: 'Side B (Islands): each space or group of spaces separated by blue tokens is an Island, worth 5 pts (you always have at least 1 Island).',
-        C: 'Side C: a Building scores 8 pts only if surrounded by at least 4 tokens of different colors (out of 6, red included), counting top tokens only; otherwise 0. No center space on this side.',
-        D: 'Side D: a dry space becomes ordinary when adjacent to Water. On ordinary spaces Trees of height 1 / 2 / 3 score 2 / 4 / 9 pts, and a Field scores 6 pts if at least one of its tokens is on an ordinary space. Anything still on a dry space at the end scores 0.'
-    },
-    toastBoardChangedReset: 'Board side changed. All scores have been reset.',
-
-    terrainTitle: 'Landscape Scoring',
-    level1Label: 'Height 1',
-    level2Label: 'Height 2',
-    level3Label: 'Height 3',
-    fieldGroupsLabel: 'Fields (2+ contiguous yellow tokens)',
-    buildingsCountLabel: 'Scoring Buildings (surrounding-color rule met)',
-    riverLengthLabel: 'Best River length (tokens)',
-    islandsCountLabel: 'Islands (5 pts each · at least 1)',
-    terrainHints: {
-        trees: 'Tree = 1 green token on 0–2 brown tokens (height 1–3): 1 / 3 / 7 pts (Side D: see settings).',
-        mountains: 'Mountain = 1–3 gray tokens: 1 / 3 / 7 pts, but only if adjacent to another Mountain (otherwise 0). Enter scoring Mountains only.',
-        fields: 'Field = 2+ contiguous yellow tokens: 5 pts per Field, however large (Side D: 6 pts).',
-        buildings: 'Building = 1 red token on a brown, gray, or red token: 5 pts if surrounded by at least 3 different colors (Side C: 8 pts / 4 colors). Top tokens only.'
-    },
-    categories: {
-        trees: 'Trees', mountains: 'Mountains', fields: 'Fields', buildings: 'Buildings',
-        river: 'River', islands: 'Islands', spiritBonus: 'Spirit Bonus'
-    },
-
-    animalsHint: 'Each card scores the number on its topmost space without an Animal cube, even if the card is incomplete (a card with no cubes placed = 0 pts).',
-    spiritTitle: 'Nature\'s Spirit (1 card max)',
-    spiritNone: 'No Spirit',
-    spiritCustom: 'Custom (e.g. promo / other expansion card)',
-    spiritHint: 'Scores only once its Nature\'s Spirit cube is on your Personal board, in addition to your normal Landscape points.',
-
-    sanctuariesTitle: 'Sanctuaries',
-    sanctuarySpacesLabel: 'Adjacent spaces whose top token matches a Completed Sanctuary\'s colors (x3 pts)',
-    sanctuariesHint: 'Completed Sanctuaries only: each scores 3 pts per adjacent space whose top token matches either of its two colors. Add up all Sanctuaries.',
-    whispersTitle: 'Whispers',
-    whispersSoloLabel: 'Spaces with a lone Whisper cube (x2 pts)',
-    whispersSharedLabel: 'Spaces with a Whisper cube + Animal/Spirit cube (x5 pts)',
-    whispersHint: 'Counted per space: at most 1 Whisper cube per space, and it may share a space with an Animal or Nature\'s Spirit cube.',
-
-    summarySubtitle: 'Category breakdown like the game\'s scoresheet, ranked by total score',
-    tiebreakerTitle: 'Tiebreaker (per rulebook)',
-    tiebreakerDesc: 'Top scores are tied. The player who has placed the most Animal cubes on their Personal board wins; if still tied, the victory is shared.',
-    tiebreakerCubesLabel: 'Animal cubes on board:',
-    resetDesc: 'Reset all scores, animal cards, Nature\'s Spirit choices, and module counters for all players back to 0? Player names and player count will be kept.'
 });
