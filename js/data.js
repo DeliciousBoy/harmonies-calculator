@@ -155,7 +155,6 @@ const I18N = {
         toastBoardChangedReset: 'เปลี่ยนด้านกระดานแล้ว คะแนนทั้งหมดถูกรีเซ็ต',
 
         // ภูมิทัศน์ (Landscapes)
-        terrainTitle: 'คะแนนภูมิทัศน์ (Landscapes)',
         modeByCount: 'นับตามจำนวน',
         modeDirect: 'กรอกคะแนนเอง',
         directPointsLabel: 'คะแนนหมวดนี้โดยตรง',
@@ -267,7 +266,7 @@ const I18N = {
         toggleOff: 'OFF',
         toastBoardChangedReset: 'Board side changed. All scores have been reset.',
 
-        terrainTitle: 'Landscape Scoring',
+
         modeByCount: 'By Count',
         modeDirect: 'Direct Score',
         directPointsLabel: 'Direct Category Points',
@@ -294,7 +293,7 @@ const I18N = {
         addAnimalBtn: '+ Add Animal Card',
         cardsUnit: 'cards',
         ptsUnit: 'pts',
-        spiritTitle: 'Nature\'s Spirit (1 card max)',
+        spiritTitle: 'Nature\'s Spirit',
         spiritNone: 'Choose a Spirit…',
         spiritCustom: 'Custom (e.g. promo / other expansion card)',
         spiritHint: 'Scores only once its Nature\'s Spirit cube is on your Personal board, in addition to your normal Landscape points.',

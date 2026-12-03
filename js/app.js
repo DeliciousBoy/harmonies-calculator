@@ -455,13 +455,13 @@ function renderHeader() {
     `).join('');
 
     [
-        ['btn-global-sanctuaries', 'sanctuariesEnabled', 'landmark', t.sanctuariesTitle, 'bg-sanctuaryTeal'],
-        ['btn-global-whispers', 'whispersEnabled', 'ear', t.whispersTitle, 'bg-whispersPlum'],
-        ['btn-global-spirits', 'spiritsEnabled', 'sparkles', t.spiritToggleLabel, 'bg-sageSpirit']
+        ['btn-global-sanctuaries', 'sanctuariesEnabled', 'landmark', t.sanctuariesTitle, 'bg-sanctuaryTeal text-white'],
+        ['btn-global-whispers', 'whispersEnabled', 'ear', t.whispersTitle, 'bg-whispersPlum text-white'],
+        ['btn-global-spirits', 'spiritsEnabled', 'sparkles', t.spiritToggleLabel, 'bg-sageSpirit text-ink']
     ].forEach(([id, key, icon, label, onClass]) => {
         const on = globalSettings[key];
         $(id).innerHTML = withIcon(icon, `${label}: ${on ? t.toggleOn : t.toggleOff}`);
-        $(id).className = `press px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${on ? onClass + ' text-white border-2 border-ink shadow-[0_2px_0_#292520]' : 'art-card text-inkMuted hover:text-ink'}`;
+        $(id).className = `press px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${on ? onClass + ' border-2 border-ink shadow-[0_2px_0_#292520]' : 'art-card text-inkMuted hover:text-ink'}`;
     });
 }
 
@@ -583,7 +583,7 @@ function renderSpiritSection(player, totals) {
     const stype = sp.type || 'none';
     const pid = player.id;
     const sel = v => stype === v ? 'selected' : '';
-    const ring = 'focus:ring-sageSpirit/40';
+    const ring = 'focus:ring-ink/30';
 
     const spiritOptions = Object.keys(SPIRIT_CATALOG).map(key =>
         `<option value="${key}" ${sel(key)}>${SPIRIT_CATALOG[key].name[currentLang] || SPIRIT_CATALOG[key].name.th}</option>`).join('');
@@ -600,7 +600,7 @@ function renderSpiritSection(player, totals) {
            <div class="mt-3 space-y-2.5">
                 <div class="text-xs text-inkMuted">${def.hint[currentLang] || def.hint.th}</div>
                 ${fieldsHtml}
-                <div class="pt-2 border-t-2 border-ink/15 flex items-center justify-between text-xs font-bold text-sageSpirit">
+               <div class="pt-1.5 border-t border-lineSoft flex items-center justify-between text-xs font-bold text-ink">
                     <span>${t.spiritBonusNote}: ${getCategoryDisplayName(def.category, globalSettings.board)}</span>
                     <span>+${totals.spiritPoints} ${t.ptsUnit}</span>
                 </div>
@@ -723,7 +723,6 @@ function renderPlayers() {
                 </div>
 
                 <div class="mt-4">
-                    <h3 class="text-sm font-extrabold text-ink flex items-center gap-1.5 mb-3">${ic('map')}${t.terrainTitle}</h3>
                     <div class="space-y-2.5">${renderTerrainSection(player, totals)}</div>
                 </div>
 
@@ -811,12 +810,12 @@ function showSummaryModal() {
             { label: `${t.animalsTitle} (${tot.animalsCount})`, val: tot.animalsTotal, dot: 'bg-amberCard' }
         ];
         if (tot.spiritPoints > 0 || entry.player.spirit.type !== 'none') {
-            cells.push({ label: `${t.spiritTitle} (${entry.spiritName})`, val: `+${tot.spiritPoints}`, dot: 'bg-sageSpirit' });
+            cells.push({ label: `${t.spiritTitle} (${entry.spiritName})`, val: tot.spiritPoints, dot: 'bg-sageSpirit' });
         }
         if (globalSettings.sanctuariesEnabled) cells.push({ label: t.sanctuariesTitle, val: tot.sanctuariesTotal, dot: 'bg-sanctuaryTeal' });
         if (globalSettings.whispersEnabled) cells.push({ label: t.whispersTitle, val: tot.whispersTotal, dot: 'bg-whispersPlum' });
 
-        const lightBg = d => /bg-(meadow|amberCard)/.test(d);
+        const lightBg = d => /bg-(meadow|amberCard|sageSpirit)/.test(d);
         const breakdownGrid = cells.map(c => `
     <div class="stat-tile">
         <span class="stat-num ${c.dot} ${lightBg(c.dot) ? 'text-ink' : 'text-white'}">${c.val}</span>

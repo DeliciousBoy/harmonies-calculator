@@ -64,7 +64,8 @@ button.press:active {
 
 /* แถบสีสว่าง (เหลือง/ส้ม) ใช้ตัวอักษรเข้ม */
 .cat-band[data-key="fields"],
-.cat-band[data-key="animals"] {
+.cat-band[data-key="animals"],
+.cat-band[data-key="spirit"] {
     color: var(--ink);
     text-shadow: none;
 }
