@@ -586,7 +586,7 @@ function renderSpiritSection(player, totals) {
     const ring = 'focus:ring-ink/30';
 
     const spiritOptions = Object.keys(SPIRIT_CATALOG).map(key =>
-        `<option value="${key}" ${sel(key)}>${SPIRIT_CATALOG[key].name[currentLang] || SPIRIT_CATALOG[key].name.th}</option>`).join('');
+        `<option value="${key}" ${sel(key)}>${ic('spirit-' + key, 'w-5 h-5')}<span>${SPIRIT_CATALOG[key].name[currentLang] || SPIRIT_CATALOG[key].name.th}</span></option>`).join('');
 
     let bodyHtml = '';
     if (SPIRIT_CATALOG[stype]) {
@@ -610,9 +610,10 @@ function renderSpiritSection(player, totals) {
             const label = ck === 'spiritBonus' ? t.categories.spiritBonus : getCategoryDisplayName(ck, globalSettings.board);
             return `<option value="${ck}" ${sp.customCategory === ck ? 'selected' : ''}>${label}</option>`;
         }).join('');
+        const targetCat = sp.customCategory || 'spiritBonus';
         bodyHtml = `
-            <div class="mt-2.5 art-inset rounded-xl p-3 space-y-2.5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="mt-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-medium text-ink">${t.spiritCustomCategoryLabel}</span>
                     <select onchange="setSpiritCustomCategory('${pid}', this.value)"
                         class="px-2.5 py-1.5 text-xs font-semibold art-card rounded-lg text-ink focus:outline-none focus:ring-2 ${ring}">${catOpts}</select>
@@ -621,16 +622,25 @@ function renderSpiritSection(player, totals) {
                     <span class="text-xs font-medium text-ink">${t.spiritCustomPointsLabel}</span>
                     ${stepper(pid, 'spirit', 'customPoints', sanitizeInt(sp.customPoints, 0), ring)}
                 </div>
+                <div class="pt-1.5 border-t border-lineSoft flex items-center justify-between text-xs font-bold text-ink">
+                    <span>${t.spiritBonusNote}: ${getCategoryDisplayName(targetCat, globalSettings.board)}</span>
+                    <span>+${totals.spiritPoints} ${t.ptsUnit}</span>
+                </div>
             </div>`;
     }
 
+    const pickedIcon = stype === 'none' ? 'sparkles' : 'spirit-' + stype;
+
     const picker = `
-    <select onchange="setSpiritType('${pid}', this.value)"
-        class="w-full px-3 py-2 text-sm font-semibold art-card rounded-xl text-ink focus:outline-none focus:ring-2 ${ring}">
-        <option value="none" disabled hidden ${sel('none')}>${t.spiritNone}</option>
-        ${spiritOptions}
-        <option value="custom" ${sel('custom')}>${t.spiritCustom}</option>
-    </select>`;
+    <div class="flex items-center gap-2">
+        <span class="art-card rounded-xl w-11 h-11 shrink-0 flex items-center justify-center text-ink">${ic(pickedIcon, 'w-7 h-7')}</span>
+        <select onchange="setSpiritType('${pid}', this.value)"
+            class="flex-1 min-w-0 px-3 py-2 text-sm font-semibold art-card rounded-xl text-ink focus:outline-none focus:ring-2 ${ring}">
+            <option value="none" disabled hidden ${sel('none')}>${t.spiritNone}</option>
+            ${spiritOptions}
+            <option value="custom" ${sel('custom')}>${ic('spirit-custom', 'w-5 h-5')}<span>${t.spiritCustom}</span></option>
+        </select>
+    </div>`;
 
     const head = band(t.spiritTitle, 'bg-sageSpirit', 'sparkles', hexScore(totals.spiritPoints, t.ptsUnit), 'spirit');
     return block(head, picker + bodyHtml);
@@ -870,7 +880,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // ปรับค่าตรงนี้: ตัวเลข = ms, อาเรย์ = [สั่น, หยุด, สั่น, ...]
     const HAPTIC_LIGHT = 50;            // ปุ่มทั่วไป (+/−, เพิ่มการ์ด)
-    const HAPTIC_STRONG = [40, 25, 40]; // ปุ่มเด่น (สรุปผล, ยืนยันรีเซ็ต)
+    const HAPTIC_STRONG = [25, 20, 25] // ปุ่มเด่น (สรุปผล, ยืนยันรีเซ็ต)
 
     const canVibrate = typeof navigator.vibrate === 'function';
 

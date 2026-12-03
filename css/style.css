@@ -462,3 +462,49 @@ header button,
     filter: brightness(0);
     opacity: .16;
 }
+
+
+select option {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.9rem;
+    padding: 0.5rem 0.75rem;
+}
+
+select option:checked,
+select option:hover {
+    background-color: var(--ink);
+    color: #fff;
+}
+
+select,
+::picker(select) {
+    appearance: base-select;
+}
+
+::picker(select) {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    box-shadow: 0 3px 0 var(--ink);
+    padding: 0.25rem;
+}
+
+select option:hover,
+select option:checked {
+    background: var(--ink);
+    color: #fff;
+}
+
+select option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+select selectedcontent {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
