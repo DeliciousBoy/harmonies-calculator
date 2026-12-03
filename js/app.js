@@ -866,11 +866,20 @@ window.addEventListener('DOMContentLoaded', () => {
 
 (function () {
     const SEL = 'button.art-card, button.press, .add-tile';
+    const HAPTIC_MS = 20;
+
+    function haptic() {
+        if (typeof navigator.vibrate !== 'function') return 'unsupported';
+        return navigator.vibrate(HAPTIC_MS) ? 'ok' : 'blocked';
+    }
+
     document.addEventListener('pointerdown', e => {
         const el = e.target.closest(SEL);
         if (!el || el.disabled) return;
         el.classList.add('is-pressed');
-        if (navigator.vibrate && e.pointerType === 'touch') navigator.vibrate(8);
+        if (e.pointerType !== 'mouse') {
+            const result = haptic();
+        }
         const off = () => {
             el.classList.remove('is-pressed');
             ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.removeEventListener(t, off));
