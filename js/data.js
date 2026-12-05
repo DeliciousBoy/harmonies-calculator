@@ -123,7 +123,7 @@ function terrainMults(board) {
 const I18N = {
     th: {
         appTitle: 'ระบบคำนวณคะแนนบอร์ดเกม Harmonies',
-        appSubtitle: 'เกมหลักและภาคเสริม Crescendo (กระดานส่วนตัวด้าน A–D)',
+        appSubtitle: 'เกมหลักและภาคเสริม Crescendo',
         langToggle: 'TH / EN',
         rulesBtn: 'กติกาการนับคะแนน',
         rulesTitle: 'กติกาการนับคะแนน',
@@ -236,7 +236,7 @@ const I18N = {
 
     en: {
         appTitle: 'Harmonies Score Calculator',
-        appSubtitle: 'Base game & Crescendo expansion (Personal board Sides A–D)',
+        appSubtitle: 'Base game & Crescendo expansion',
         langToggle: 'TH / EN',
         rulesBtn: 'Scoring Rules',
         rulesTitle: 'Scoring Rules',
