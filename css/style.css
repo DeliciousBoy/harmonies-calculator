@@ -5,6 +5,12 @@
     --hex-clip: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 
+html,
+body {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
 /* พื้นหลังรังผึ้ง (หกเหลี่ยม) */
 body {
     background-color: var(--sky);

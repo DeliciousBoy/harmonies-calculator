@@ -417,7 +417,7 @@ function setBtn(id, icon, label, showLabel, badge) {
     if (!el) return;
     el.innerHTML = ic(icon)
         + (showLabel ? `<span class="hidden sm:inline">${label}</span>` : '')
-        + (badge ? `<span class="text-[11px] font-bold leading-none px-1.5 py-1 rounded-md bg-forest/15 text-forest">${badge}</span>` : '');
+        + (badge ? `<span class="absolute -top-1.5 -right-1.5 sm:static text-[10px] sm:text-[11px] font-bold leading-none px-1 py-0.5 sm:px-1.5 sm:py-1 rounded-md bg-[#dfecc8] border border-ink/40 sm:border-0 sm:bg-forest/15 text-forest">${badge}</span>` : '');
     el.title = label;
     el.setAttribute('aria-label', label);
 }
