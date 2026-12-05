@@ -29,17 +29,17 @@ function escapeAttr(str) {
 
 // ไอคอนที่ใช้ไฟล์รูปแทน SVG (ชื่อไอคอน: ที่อยู่ไฟล์)
 const IMAGE_ICONS = {
-    'spirit-lion': 'img/spirits/lion.png?v=8',
-    'spirit-custom': 'img/spirits/custom.png?v=8',
-    'spirit-turtle': 'img/spirits/turtle.png?v=8',
-    'spirit-dragonfly': 'img/spirits/dragonfly.png?v=8',
-    'spirit-mountain_goat': 'img/spirits/mountain_goat.png?v=8',
-    'spirit-marmot': 'img/spirits/marmot.png?v=8',
-    'spirit-deer': 'img/spirits/deer.png?v=8',
-    'spirit-owl': 'img/spirits/owl.png?v=8',
-    'spirit-cat': 'img/spirits/cat.png?v=8',
-    'spirit-crane': 'img/spirits/crane.png?v=8',
-    'spirit-butterfly': 'img/spirits/butterfly.png?v=8',
+    'spirit-lion': 'img/spirits/lion.webp?v=9',
+    'spirit-custom': 'img/spirits/custom.webp?v=9',
+    'spirit-turtle': 'img/spirits/turtle.webp?v=9',
+    'spirit-dragonfly': 'img/spirits/dragonfly.webp?v=9',
+    'spirit-mountain_goat': 'img/spirits/mountain_goat.webp?v=9',
+    'spirit-marmot': 'img/spirits/marmot.webp?v=9',
+    'spirit-deer': 'img/spirits/deer.webp?v=9',
+    'spirit-owl': 'img/spirits/owl.webp?v=9',
+    'spirit-cat': 'img/spirits/cat.webp?v=9',
+    'spirit-crane': 'img/spirits/crane.webp?v=9',
+    'spirit-butterfly': 'img/spirits/butterfly.webp?v=9',
 };
 
 const __iconCache = new Map();
@@ -48,7 +48,7 @@ function ic(name, cls = 'w-4 h-4') {
     if (__iconCache.has(key)) return __iconCache.get(key);
 
     if (IMAGE_ICONS[name]) {
-        return `<img src="${IMAGE_ICONS[name]}" alt="" class="${cls} shrink-0 object-contain" aria-hidden="true">`;
+        return `<img src="${IMAGE_ICONS[name]}" alt="" width="96" height="96" decoding="async" loading="lazy" class="${cls} shrink-0 object-contain" aria-hidden="true">`;
     }
 
     const isSpirit = name.startsWith('spirit-');
@@ -632,10 +632,9 @@ function openSpiritPicker(playerId) {
         const label = full.split('(')[0].trim();
         return `
     <button type="button" onclick="chooseSpirit('${playerId}', '${key}')" aria-pressed="${on}" aria-label="${escapeAttr(full)}"
-        class="spirit-tile art-card ${on ? 'is-on' : ''} min-w-0 flex flex-col items-center gap-1.5 cursor-pointer">
+        class="spirit-tile art-card ${on ? 'is-on bg-sageSpirit' : ''} min-w-0 flex flex-col items-center gap-1.5 cursor-pointer"
         <span class="relative inline-flex">
             ${ic('spirit-' + key, 'spirit-img block w-20 h-20 sm:w-24 sm:h-24')}
-            ${on ? `<span class="hex hex-sm hex-gold absolute -top-2 -right-2"><span>${ic('check', 'w-4 h-4 block')}</span></span>` : ''}
         </span>
         <span class="text-sm font-bold leading-tight text-center text-ink px-1">${label}</span>
     </button>`;
@@ -650,7 +649,7 @@ function openSpiritPicker(playerId) {
     const title = currentLang === 'th' ? 'เลือกสัตว์ของคุณ' : 'Pick your animal';
     box.innerHTML = `
     <div class="modal-card rounded-2xl max-w-lg w-full flex flex-col" style="max-height:92vh">
-        <div class="modal-head bg-sageSpirit text-ink pattern-spirit fade-l">
+       <div class="modal-head on-light bg-sageSpirit pattern-spirit fade-l">
             <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0 flex items-center gap-2.5">
                     ${ic('sparkles', 'w-6 h-6')}

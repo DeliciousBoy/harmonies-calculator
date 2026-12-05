@@ -631,9 +631,13 @@ select option>span {
     background-color: #fff6e8;
 }
 
+
 .spirit-tile.is-on {
-    background-color: #fff3c4;
+    background-color: #c5d3de !important;
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ink);
 }
+
 
 /* เหลืองเดียวกับ winner-card */
 
