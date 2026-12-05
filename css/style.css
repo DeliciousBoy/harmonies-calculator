@@ -538,3 +538,52 @@ select option>span {
     overflow-wrap: anywhere;
     line-height: 1.25;
 }
+
+#summary-modal {
+    padding:
+        max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+}
+
+#summary-modal .modal-card {
+    max-height: 90vh;
+    /* fallback เบราว์เซอร์เก่า */
+    max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+}
+
+/* ส่วนเนื้อหาเลื่อนในตัวเอง ห้ามเลื่อนข้าง และไม่ให้เลื่อนทะลุไปหน้าหลัก */
+#leaderboard-list {
+    min-height: 0;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ชื่อ/ป้ายยาวต้องย่อหรือตัดบรรทัดได้ ไม่ดันความกว้าง */
+#leaderboard-list>* {
+    min-width: 0;
+}
+
+.stat-tile {
+    min-width: 0;
+}
+
+.stat-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* จอเตี้ย (มือถือแนวนอน): ลดช่องว่างของหัว/ท้ายโมดัล */
+@media (max-height: 480px) {
+    #summary-modal .modal-head {
+        padding: 0.5rem 1rem;
+    }
+
+    #summary-modal .modal-body {
+        padding: 0.75rem 1rem;
+    }
+
+    #summary-modal .modal-foot {
+        padding: 0 1rem 0.75rem;
+    }
+}
