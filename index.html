@@ -12,7 +12,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" sizes="512x512" href="favicon.png?v=2">
     <meta name="theme-color" content="#2b9654">
     <script>
         tailwind.config = {
@@ -44,15 +44,13 @@
 </head>
 
 <body class="min-h-screen flex flex-col">
+    
     <header class="sticky top-0 z-20 bg-cardSurface border-b-[3px] border-ink">
         <div class="max-w-6xl mx-auto px-2 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3">
             <div class="flex items-center gap-3 min-w-0">
-                <img src="favicon.svg" alt="" class="w-9 h-10 shrink-0" aria-hidden="true">
-                <svg viewBox="0 0 24 24" class="w-5 h-5" fill="#fff">
-                    <path d="M12 3 6 11h3l-3.5 5h13L15 11h3z" />
-                    <rect x="11" y="16" width="2" height="4" />
-                </svg>
-                </span></span>
+                <div class="w-10 h-10 shrink-0 rounded-full overflow-hidden flex items-center justify-center">
+                    <img src="favicon.png" alt="" aria-hidden="true" class="w-full h-full object-cover object-center">
+                </div>
                 <div class="hidden sm:block min-w-0">
                     <h1 id="ui-app-title" class="text-base sm:text-lg font-extrabold text-ink tracking-tight truncate">
                     </h1>

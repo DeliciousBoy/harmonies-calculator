@@ -128,3 +128,4 @@ const SPIRIT_ICON_NODES = {
     ]
 };
 Object.assign(ICON_NODES, SPIRIT_ICON_NODES);
+

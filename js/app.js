@@ -27,10 +27,29 @@ function escapeAttr(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// ไอคอนที่ใช้ไฟล์รูปแทน SVG (ชื่อไอคอน: ที่อยู่ไฟล์)
+const IMAGE_ICONS = {
+    'spirit-lion': 'img/spirits/lion.png?v=8',
+    'spirit-custom': 'img/spirits/custom.png?v=8',
+    'spirit-turtle': 'img/spirits/turtle.png?v=8',
+    'spirit-dragonfly': 'img/spirits/dragonfly.png?v=8',
+    'spirit-mountain_goat': 'img/spirits/mountain_goat.png?v=8',
+    'spirit-marmot': 'img/spirits/marmot.png?v=8',
+    'spirit-deer': 'img/spirits/deer.png?v=8',
+    'spirit-owl': 'img/spirits/owl.png?v=8',
+    'spirit-cat': 'img/spirits/cat.png?v=8',
+    'spirit-crane': 'img/spirits/crane.png?v=8',
+    'spirit-butterfly': 'img/spirits/butterfly.png?v=8',
+};
+
 const __iconCache = new Map();
 function ic(name, cls = 'w-4 h-4') {
     const key = name + '|' + cls;
     if (__iconCache.has(key)) return __iconCache.get(key);
+
+    if (IMAGE_ICONS[name]) {
+        return `<img src="${IMAGE_ICONS[name]}" alt="" class="${cls} shrink-0 object-contain" aria-hidden="true">`;
+    }
 
     const isSpirit = name.startsWith('spirit-');
 
@@ -579,17 +598,86 @@ function renderAnimalsSection(player, totals) {
     return block(head, `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${cards}${addTile}</div>`);
 }
 
+function getSpiritName(key) {
+    if (key === 'custom') return tr().spiritCustom;
+    const name = SPIRIT_CATALOG[key].name;
+    return name[currentLang] || name.th;
+}
+
+function closeSpiritPicker() {
+    $('spirit-picker')?.remove();
+    document.removeEventListener('keydown', onSpiritPickerKey);
+}
+
+function onSpiritPickerKey(e) {
+    if (e.key === 'Escape') closeSpiritPicker();
+}
+
+function chooseSpirit(playerId, key) {
+    closeSpiritPicker();
+    const p = findPlayer(playerId);
+    // แตะตัวเดิมซ้ำ ไม่ต้องล้างคะแนนที่กรอกไว้
+    if (p && p.spirit.type !== key) setSpiritType(playerId, key);
+}
+
+/** หน้าต่างเลือก Spirit Animal ด้วยรูปภาพ */
+function openSpiritPicker(playerId) {
+    const p = findPlayer(playerId);
+    if (!p) return;
+    closeSpiritPicker();
+    const t = tr();
+    const choices = [...Object.keys(SPIRIT_CATALOG), 'custom'].map(key => {
+        const on = p.spirit.type === key;
+        const full = getSpiritName(key);
+        const label = full.split('(')[0].trim();
+        return `
+    <button type="button" onclick="chooseSpirit('${playerId}', '${key}')" aria-pressed="${on}" aria-label="${escapeAttr(full)}"
+        class="spirit-tile art-card ${on ? 'is-on' : ''} min-w-0 flex flex-col items-center gap-1.5 cursor-pointer">
+        <span class="relative inline-flex">
+            ${ic('spirit-' + key, 'spirit-img block w-20 h-20 sm:w-24 sm:h-24')}
+            ${on ? `<span class="hex hex-sm hex-gold absolute -top-2 -right-2"><span>${ic('check', 'w-4 h-4 block')}</span></span>` : ''}
+        </span>
+        <span class="text-sm font-bold leading-tight text-center text-ink px-1">${label}</span>
+    </button>`;
+    }).join('');
+
+    const box = document.createElement('div');
+    box.id = 'spirit-picker';
+    box.className = 'fixed inset-0 bg-ink/60 z-40 flex items-end sm:items-center justify-center p-2 sm:p-4';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.onclick = e => { if (e.target === box) closeSpiritPicker(); };
+    const title = currentLang === 'th' ? 'เลือกสัตว์ของคุณ' : 'Pick your animal';
+    box.innerHTML = `
+    <div class="modal-card rounded-2xl max-w-lg w-full flex flex-col" style="max-height:92vh">
+        <div class="modal-head bg-sageSpirit text-ink pattern-spirit fade-l">
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0 flex items-center gap-2.5">
+                    ${ic('sparkles', 'w-6 h-6')}
+                    <div class="min-w-0">
+                        <h2 class="text-lg sm:text-xl font-extrabold text-ink">${title}</h2>
+                        <p class="text-xs text-ink truncate">${escapeAttr(p.name)}</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSpiritPicker()" aria-label="${escapeAttr(t.closeBtn)}"
+                    class="art-card shrink-0 w-11 h-11 rounded-xl flex items-center justify-center text-ink cursor-pointer">${ic('x', 'w-5 h-5')}</button>
+            </div>
+        </div>
+        <div class="modal-body picker-body overflow-y-auto flex-1" style="min-height:0">
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">${choices}</div>
+        </div>
+    </div>`;
+    document.body.appendChild(box);
+    document.addEventListener('keydown', onSpiritPickerKey);
+}
+
 function renderSpiritSection(player, totals) {
     if (!globalSettings.spiritsEnabled) return '';
     const t = tr();
     const sp = player.spirit || {};
     const stype = sp.type || 'none';
     const pid = player.id;
-    const sel = v => stype === v ? 'selected' : '';
     const ring = 'focus:ring-ink/30';
-
-    const spiritOptions = Object.keys(SPIRIT_CATALOG).map(key =>
-        `<option value="${key}" ${sel(key)}>${ic('spirit-' + key, 'w-5 h-5')}<span>${SPIRIT_CATALOG[key].name[currentLang] || SPIRIT_CATALOG[key].name.th}</span></option>`).join('');
 
     let bodyHtml = '';
     if (SPIRIT_CATALOG[stype]) {
@@ -632,19 +720,24 @@ function renderSpiritSection(player, totals) {
             </div>`;
     }
 
-    const pickedIcon = stype === 'none' ? 'sparkles' : 'spirit-' + stype;
+    const spiritName = key => getSpiritName(key);
 
-    const picker = `
-    <div class="flex items-center gap-2">
-        <span class="art-card rounded-xl w-11 h-11 shrink-0 flex items-center justify-center text-ink">${ic(pickedIcon, 'w-7 h-7')}</span>
-        <select onchange="setSpiritType('${pid}', this.value)"
-            class="flex-1 min-w-0 px-3 py-2 text-sm font-semibold art-card rounded-xl text-ink focus:outline-none focus:ring-2 ${ring}">
-            <option value="none" disabled hidden ${sel('none')}>${t.spiritNone}</option>
-            ${spiritOptions}
-            <option value="custom" ${sel('custom')}>${ic('spirit-custom', 'w-5 h-5')}<span>${t.spiritCustom}</span></option>
-        </select>
-    </div>`;
-
+    const picked = stype !== 'none';
+    const th = currentLang === 'th';
+    const picker = picked ? `
+    <button type="button" onclick="openSpiritPicker('${pid}')" aria-haspopup="dialog"
+        class="art-card pattern-spirit fade-l w-full flex items-center gap-3 p-2.5 rounded-xl text-left cursor-pointer">
+        ${ic('spirit-' + stype, 'spirit-img block w-16 h-16')}
+        <span class="flex-1 min-w-0 text-base font-extrabold text-ink">${spiritName(stype)}</span>
+        <span class="chip-change">${ic('rotate-ccw', 'w-3.5 h-3.5')}<span>${th ? 'เปลี่ยน' : 'Change'}</span></span>
+    </button>` : `
+    <button type="button" onclick="openSpiritPicker('${pid}')" aria-haspopup="dialog"
+        class="pattern-spirit w-full flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-dashed border-ink bg-[#f4f9f5] hover:bg-parchmentDeep cursor-pointer">
+        <span class="flex items-center justify-center">
+            ${['turtle', 'owl', 'lion', 'cat'].map((k, i) => `<span style="margin-left:${i ? '-12px' : '0'}">${ic('spirit-' + k, 'spirit-img block w-12 h-12')}</span>`).join('')}
+        </span>
+        <span class="text-sm font-bold text-ink">${th ? 'แตะเพื่อเลือกสัตว์' : 'Tap to pick an animal'}</span>
+    </button>`;
     const head = band(t.spiritTitle, 'bg-sageSpirit', 'sparkles', hexScore(totals.spiritPoints, t.ptsUnit), 'spirit');
     return block(head, picker + bodyHtml);
 }
