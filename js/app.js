@@ -632,24 +632,23 @@ function openSpiritPicker(playerId) {
         const label = full.split('(')[0].trim();
         return `
     <button type="button" onclick="chooseSpirit('${playerId}', '${key}')" aria-pressed="${on}" aria-label="${escapeAttr(full)}"
-        class="spirit-tile art-card ${on ? 'is-on bg-sageSpirit' : ''} min-w-0 flex flex-col items-center gap-1.5 cursor-pointer"
-        <span class="relative inline-flex">
-            ${ic('spirit-' + key, 'spirit-img block w-20 h-20 sm:w-24 sm:h-24')}
-        </span>
-        <span class="text-sm font-bold leading-tight text-center text-ink px-1">${label}</span>
+        class="spirit-tile art-card ${on ? 'is-on bg-sageSpirit' : ''} w-full flex flex-col items-center gap-1 p-1 sm:p-1.5 cursor-pointer"
+        style="min-width:0">
+        ${ic('spirit-' + key, 'spirit-img block w-full h-auto aspect-square')}
+        <span class="w-full text-[11px] sm:text-sm font-bold leading-snug text-center text-ink">${label}</span>
     </button>`;
     }).join('');
 
     const box = document.createElement('div');
     box.id = 'spirit-picker';
-    box.className = 'fixed inset-0 bg-ink/60 z-40 flex items-end sm:items-center justify-center p-2 sm:p-4';
+    box.className = 'fixed inset-0 bg-ink/60 z-40 flex items-center justify-center p-3 sm:p-4';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
     box.onclick = e => { if (e.target === box) closeSpiritPicker(); };
     const title = currentLang === 'th' ? 'เลือกสัตว์ของคุณ' : 'Pick your animal';
     box.innerHTML = `
-    <div class="modal-card rounded-2xl max-w-lg w-full flex flex-col" style="max-height:92vh">
-       <div class="modal-head on-light bg-sageSpirit pattern-spirit fade-l">
+    <div class="modal-card rounded-2xl w-full max-w-lg flex flex-col overflow-hidden" style="max-height:100%">
+        <div class="modal-head on-light bg-sageSpirit pattern-spirit fade-l shrink-0">
             <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0 flex items-center gap-2.5">
                     ${ic('sparkles', 'w-6 h-6')}
@@ -662,8 +661,8 @@ function openSpiritPicker(playerId) {
                     class="art-card shrink-0 w-11 h-11 rounded-xl flex items-center justify-center text-ink cursor-pointer">${ic('x', 'w-5 h-5')}</button>
             </div>
         </div>
-        <div class="modal-body picker-body overflow-y-auto flex-1" style="min-height:0">
-            <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">${choices}</div>
+        <div class="modal-body picker-body overflow-y-auto" style="flex:0 1 auto; min-height:0; padding:0.75rem">
+            <div class="grid grid-cols-4 gap-2 sm:gap-3">${choices}</div>
         </div>
     </div>`;
     document.body.appendChild(box);
