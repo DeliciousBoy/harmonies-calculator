@@ -88,7 +88,7 @@
     <div id="settings-modal" onclick="if(event.target===this) modal('settings-modal', false)"
         class="hidden fixed inset-0 bg-ink/50 z-40 flex items-center justify-center p-4">
         <div class="modal-card rounded-2xl max-w-lg w-full flex flex-col">
-            <div class="modal-head bg-riverBlue">
+            <div class="modal-head">
                 <h2 id="settings-modal-title" class="text-lg sm:text-xl font-extrabold"></h2>
                 <p id="settings-modal-subtitle" class="text-xs mt-0.5"></p>
             </div>
@@ -96,22 +96,22 @@
             <div class="modal-body flex flex-col gap-4">
                 <div class="art-inset rounded-xl p-3.5 flex flex-col gap-2.5">
                     <span id="ui-global-board-label" class="text-xs sm:text-sm font-bold text-ink"></span>
-                    <div id="global-board-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                    <div id="global-board-buttons" class="grid grid-cols-4 gap-1.5"></div>
                     <p id="ui-global-board-hint"
                         class="text-xs text-inkMuted leading-relaxed pt-1 border-t border-lineSoft"></p>
                 </div>
                 <div class="art-inset rounded-xl p-3.5 flex flex-col gap-2.5">
                     <span id="ui-global-spirit-label" class="text-xs sm:text-sm font-bold text-ink"></span>
-                    <button type="button" onclick="toggleGlobal('spiritsEnabled')" id="btn-global-spirits"
-                        class="press px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer text-center"></button>
+                    <button type="button" onclick="toggleGlobal('spiritsEnabled')" id="btn-global-spirits" role="switch"
+                        class="switch-row art-card"></button>
                 </div>
                 <div class="art-inset rounded-xl p-3.5 flex flex-col gap-2.5">
                     <span id="ui-global-exp-label" class="text-xs sm:text-sm font-bold text-ink"></span>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <button type="button" onclick="toggleGlobal('sanctuariesEnabled')" id="btn-global-sanctuaries"
-                            class="press px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer text-center"></button>
+                            role="switch" class="switch-row art-card"></button>
                         <button type="button" onclick="toggleGlobal('whispersEnabled')" id="btn-global-whispers"
-                            class="press px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer text-center"></button>
+                            role="switch" class="switch-row art-card"></button>
                     </div>
                 </div>
             </div>
@@ -129,7 +129,7 @@
     <!-- Results Modal -->
     <div id="summary-modal" class="hidden fixed inset-0 bg-ink/50 z-40 flex items-center justify-center">
         <div class="modal-card rounded-2xl max-w-2xl w-full flex flex-col">
-            <div class="modal-head on-light bg-meadow">
+            <div class="modal-head">
                 <h2 id="summary-modal-title" class="text-lg sm:text-xl font-extrabold"></h2>
                 <p id="summary-modal-subtitle" class="text-xs mt-0.5"></p>
             </div>
@@ -144,7 +144,7 @@
     <!-- Reset Confirmation Modal -->
     <div id="reset-modal" class="hidden fixed inset-0 bg-ink/50 z-40 flex items-center justify-center p-4">
         <div class="modal-card rounded-2xl max-w-sm w-full">
-            <div class="modal-head bg-terracotta">
+            <div class="modal-head">
                 <h3 id="reset-modal-title" class="text-lg font-extrabold"></h3>
             </div>
             <div class="modal-body">

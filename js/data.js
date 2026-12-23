@@ -355,3 +355,27 @@ Object.assign(I18N.en, {
 
 I18N.th.sheetTotal = 'รวม';
 I18N.en.sheetTotal = 'Total';
+Object.assign(I18N.th, {
+    boardConfirmTitle: 'เปลี่ยนเป็น{board}?', boardConfirmDesc: 'คะแนนของผู้เล่นทุกคนจะถูกรีเซ็ต ชื่อผู้เล่นยังอยู่', boardConfirmBtn: 'เปลี่ยนและรีเซ็ต'
+});
+Object.assign(I18N.en, {
+    boardConfirmTitle: 'Switch to {board}?', boardConfirmDesc: 'All players\' scores will be reset. Names are kept.', boardConfirmBtn: 'Switch and reset'
+});
+Object.assign(I18N.th, {
+    ruleLabel: 'วิธีนับ', filledLabel: 'กรอกแล้ว',
+    sanctuaryRule: I18N.th.sanctuarySpacesLabel,
+    fieldGroupsLabel: 'ทุ่งหญ้า 2+ ช่อง', buildingsCountLabel: 'อาคารที่ได้คะแนน', islandsCountLabel: 'มีกี่เกาะ',
+    sanctuarySpacesLabel: 'ช่องติดกันที่สีตรง (x3)',
+    whispersSoloLabel: 'ลูกบาศก์ม่วงลำพัง (x2)', whispersSharedLabel: 'ม่วง + สัตว์/วิญญาณ (x5)',
+    boardTags: { A: 'แม่น้ำ', B: 'เกาะ', C: 'อาคาร 8', D: 'ช่องแห้ง' },
+    boardShort: { A: 'นับแม่น้ำสายยาวสุดสายเดียว', B: 'นับจำนวนเกาะ เกาะละ 5 แต้ม', C: 'อาคารได้ 8 แต้ม ต้องมี 4 สีล้อมรอบ', D: 'ต้นไม้และทุ่งหญ้าบนช่องแห้งไม่ได้แต้ม' }
+});
+Object.assign(I18N.en, {
+    ruleLabel: 'How to count', filledLabel: 'filled in',
+    sanctuaryRule: I18N.en.sanctuarySpacesLabel,
+    fieldGroupsLabel: 'Fields of 2+', buildingsCountLabel: 'Scoring buildings', islandsCountLabel: 'How many islands?',
+    sanctuarySpacesLabel: 'Matching neighbours (x3)',
+    whispersSoloLabel: 'Lone purple cube (x2)', whispersSharedLabel: 'Purple + animal/spirit (x5)',
+    boardTags: { A: 'River', B: 'Islands', C: 'Building 8', D: 'Dry space' },
+    boardShort: { A: 'Only your longest river scores', B: 'Count islands, 5 pts each', C: 'Buildings score 8 but need 4 colors', D: 'Trees and fields on dry spaces score nothing' }
+});

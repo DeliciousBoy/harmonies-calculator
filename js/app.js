@@ -9,7 +9,14 @@ let activeMobilePlayerId = null;
 
 const $ = id => document.getElementById(id);
 const setText = (id, v) => { $(id).textContent = v; };
-const modal = (id, show) => $(id)?.classList.toggle('hidden', !show);
+const modal = (id, show) => {
+    $(id)?.classList.toggle('hidden', !show);
+    // ปิดหน้าต่างยืนยันแล้ว คืนข้อความให้เป็นของ "รีเซ็ตคะแนน"
+    if (id === 'reset-modal' && !show && pendingBoard) {
+        pendingBoard = null;
+        renderHeader();
+    }
+};
 const tr = () => I18N[currentLang] || I18N.th;
 const findPlayer = id => players.find(p => p.id === id);
 const getRef = (p, group) => group === 'player' ? p : p[group];
@@ -252,9 +259,28 @@ function updatePlayerName(playerId, val) {
     renderMobileTabs();
 }
 
-function setGlobalBoard(side) {
+let pendingBoard = null;
+
+const hasScoreData = p => Object.values(p.counts).some(v => v > 0)
+    || p.animals.some(a => a.points > 0)
+    || p.spirit.type !== 'none'
+    || p.sanctuaries.spaces > 0
+    || p.whispers.solo > 0 || p.whispers.shared > 0;
+
+function setGlobalBoard(side, confirmed) {
     if (!['A', 'B', 'C', 'D'].includes(side)) return;
     if (globalSettings.board === side) return;
+
+    // มีคะแนนอยู่แล้วให้ถามก่อน เพราะเปลี่ยนด้านจะรีเซ็ตคะแนน
+    if (!confirmed && players.some(hasScoreData)) {
+        pendingBoard = side;
+        const t = tr();
+        setText('reset-modal-title', t.boardConfirmTitle.replace('{board}', t.boards[side]));
+        setText('reset-modal-desc', t.boardConfirmDesc);
+        $('reset-btn-confirm').innerHTML = withIcon('rotate-ccw', t.boardConfirmBtn);
+        modal('reset-modal', true);
+        return;
+    }
 
     const snapshot = JSON.stringify({ board: globalSettings.board, players });
     globalSettings.board = side;
@@ -318,6 +344,7 @@ function setField(playerId, group, key, val, immediate) {
     const p = findPlayer(playerId);
     const ref = p && getRef(p, group);
     if (!ref || !(key in ref)) return;
+    if (group === 'counts' && key === 'water') trackFrom = ref[key];
     ref[key] = sanitizeInt(val, 0);
     limitField(p, group, key);
     saveData();
@@ -419,6 +446,12 @@ function resetAllScores() {
 }
 
 function confirmResetScores() {
+    if (pendingBoard) {
+        const side = pendingBoard;
+        modal('reset-modal', false);
+        setGlobalBoard(side, true);
+        return;
+    }
     resetAllScores();
     saveData();
     modal('reset-modal', false);
@@ -466,7 +499,7 @@ function renderHeader() {
     setText('ui-global-board-label', t.boardLabel);
     setText('ui-global-exp-label', t.globalExpLabel);
     setText('ui-global-spirit-label', t.globalSpiritLabel);
-    setText('ui-global-board-hint', t.boardHint[globalSettings.board]);
+    setText('ui-global-board-hint', t.boardShort[globalSettings.board]);
     setText('settings-modal-title', t.settingsModalTitle);
     setText('settings-modal-subtitle', t.settingsModalSubtitle);
 
@@ -480,18 +513,20 @@ function renderHeader() {
     $('reset-btn-confirm').innerHTML = withIcon('rotate-ccw', t.confirmResetBtn);
 
     $('global-board-buttons').innerHTML = ['A', 'B', 'C', 'D'].map(side => `
-        <button type="button" onclick="setGlobalBoard('${side}')"
-            class="press px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${globalSettings.board === side ? 'bg-forest text-white border-2 border-ink shadow-[0_2px_0_#292520]' : 'art-card text-ink hover:bg-parchmentDeep'}">${ic('map', 'w-3.5 h-3.5')}<span>${t.boards[side]}</span></button>
+        <button type="button" onclick="setGlobalBoard('${side}')" aria-pressed="${globalSettings.board === side}"
+            class="board-choice art-card ${globalSettings.board === side ? 'is-on' : ''}">
+            ${BOARD_ART[side]()}<b>${t.boards[side]}</b><span>${t.boardTags[side]}</span></button>
     `).join('');
 
     [
-        ['btn-global-sanctuaries', 'sanctuariesEnabled', 'landmark', t.sanctuariesTitle, 'bg-sanctuaryTeal text-white'],
-        ['btn-global-whispers', 'whispersEnabled', 'ear', t.whispersTitle, 'bg-whispersPlum text-white'],
-        ['btn-global-spirits', 'spiritsEnabled', 'sparkles', t.spiritToggleLabel, 'bg-sageSpirit text-ink']
-    ].forEach(([id, key, icon, label, onClass]) => {
-        const on = globalSettings[key];
-        $(id).innerHTML = withIcon(icon, `${label}: ${on ? t.toggleOn : t.toggleOff}`);
-        $(id).className = `press px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${on ? onClass + ' border-2 border-ink shadow-[0_2px_0_#292520]' : 'art-card text-inkMuted hover:text-ink'}`;
+        ['btn-global-sanctuaries', 'sanctuariesEnabled', 'landmark', t.sanctuariesTitle, '#0f969c'],
+        ['btn-global-whispers', 'whispersEnabled', 'ear', t.whispersTitle, '#7e46c4'],
+        ['btn-global-spirits', 'spiritsEnabled', 'sparkles', t.spiritToggleLabel, '#8aa5b4']
+    ].forEach(([id, key, icon, label, color]) => {
+        const btn = $(id);
+        btn.style.setProperty('--c', color);
+        btn.setAttribute('aria-checked', String(!!globalSettings[key]));
+        btn.innerHTML = `<span class="switch-label">${ic(icon, 'w-5 h-5')}<span>${label}</span></span><span class="switch" aria-hidden="true"></span>`;
     });
 }
 
@@ -503,7 +538,8 @@ function renderMobileTabs() {
         const active = p.id === activeMobilePlayerId;
         const label = (p.name && p.name.trim()) ? p.name.trim() : (t.defaultPlayerPrefix + (idx + 1));
         return `<button type="button" onclick="selectMobilePlayer('${p.id}')" aria-pressed="${active}"
-            class="tab art-card ${active ? 'is-on' : ''}">${escapeAttr(label)}</button>`;
+            class="tab art-card ${active ? 'is-on' : ''}">${escapeAttr(label)}${hasScoreData(p)
+                ? `<span class="tab-done" role="img" aria-label="${escapeAttr(t.filledLabel)}">${ic('check', 'w-3.5 h-3.5')}</span>` : ''}</button>`;
     }).join('');
     const add = players.length < MAX_PLAYERS
         ? `<button type="button" onclick="addPlayer()" class="tab art-card is-dashed">${escapeAttr(t.addPlayerBtn)}</button>` : '';
@@ -520,7 +556,7 @@ function getCategoryDisplayName(catKey, board) {
 
 const INK = '#292520';
 const TOKEN_FILL = { g: '#6ca622', b: '#b07a52', s: '#9a9da1', y: '#f7c600', r: '#e82e46', u: '#0095e8' };
-const CUBE_FILL = { p: ['#7e46c48c', '#7e46c455', '#7e46c4bf'], y: ['#f7c60080', '#f7c6004d', '#f7c600b3'] };
+const CUBE_FILL = { p: ['#7e46c48c', '#7e46c455', '#7e46c4bf'] };
 
 const shape = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="1.25" stroke-linejoin="round"/>`;
 const hexCell = (cx, cy, rx, ry) => shape(`M${cx - rx} ${cy}l${rx / 2} -${ry}h${rx}l${rx / 2} ${ry}l-${rx / 2} ${ry}h-${rx}z`, '#e7e2cf');
@@ -568,6 +604,18 @@ const TOKEN_OF = { trees: 'g', mountains: 's', fields: 'y', buildings: 'r', wate
 const miniToken = (c, title) => `<svg width="30" height="22" viewBox="0 0 30 22" role="img" aria-label="${escapeAttr(title)}" class="self-center"><title>${escapeAttr(title)}</title>`
     + tokenSide(15, 8, c, 13, 6, 6) + tokenTop(15, 8, c, 13, 6) + '</svg>';
 
+/** ช่องติดกันที่มีโทเคนต่างกันได้ [x, y, สี | ว่าง] */
+const cellsArt = cells => art(cells.map(([x, y]) => hexCell(x, y, 13, 8)).join('')
+    + cells.filter(c => c[2]).sort((p, q) => p[1] - q[1])
+        .map(([x, y, c]) => tokenSide(x, y - 4, c, 8, 3.5, 4) + tokenTop(x, y - 4, c, 8, 3.5)).join(''));
+
+const BOARD_ART = {
+    A: () => cellsArt([[13, 26, 'u'], [32.5, 34, 'u'], [13, 42, 'u']]),
+    B: () => cellsArt([[13, 26, 'u'], [32.5, 34], [13, 42, 'u']]),
+    C: () => towerArt('sr'),
+    D: () => cellsArt([[16, 30, 'u'], [35.5, 38, 'g']])
+};
+
 /** ภาพประกอบของแต่ละเงื่อนไขวิญญาณสัตว์ */
 const SPIRIT_ART = {
     deer: { countA: () => towerArt('bg') },
@@ -582,9 +630,31 @@ const SPIRIT_ART = {
     dragonfly: { countA: () => pairArt('u') }
 };
 
-function cubeShapes(x, y, c) {
-    const [front, top, side] = CUBE_FILL[c];
-    return shape(`M${x} ${y}h16v16h-16z`, front) + shape(`M${x} ${y}l6-6h16l-6 6z`, top) + shape(`M${x + 16} ${y}l6-6v16l-6 6z`, side);
+/** พื้นทึบรูปเงาลูกบาศก์ กันเส้นโทเคนด้านหลังทะลุผ่านสีใส */
+const cubeBacking = (x, y, w, d) => shape(`M${x} ${y}l${d}-${d}h${w}v${w}l-${d} ${d}h-${w}z`, '#fffef9');
+
+/** ลูกบาศก์ 2 สีแบ่งครึ่ง: ซ้ายเหลือง (สัตว์) ขวาใส (วิญญาณ) */
+function halfCube(x, y, w, d) {
+    const h = w / 2;
+    return cubeBacking(x, y, w, d)
+        + shape(`M${x} ${y}h${h}v${w}h-${h}z`, '#f7c600d9')
+        + shape(`M${x + h} ${y}h${h}v${w}h-${h}z`, '#ffffffb3')
+        + shape(`M${x} ${y}l${d}-${d}h${h}l-${d} ${d}z`, '#ffd93db3')
+        + shape(`M${x + h} ${y}l${d}-${d}h${h}l-${d} ${d}z`, '#ffffff99')
+        + shape(`M${x + w} ${y}l${d}-${d}v${w}l-${d} ${d}z`, '#ffffff80');
+}
+
+/** ลูกบาศก์เสียงกระซิบวางบนโทเคนช่องเดียวกัน; shared = มีลูกบาศก์สัตว์/วิญญาณร่วมด้วย */
+function whisperArt(shared) {
+    const purple = (x, y, w, d) => {
+        const [front, top, side] = CUBE_FILL.p;
+        return cubeBacking(x, y, w, d) + shape(`M${x} ${y}h${w}v${w}h-${w}z`, front) + shape(`M${x} ${y}l${d}-${d}h${w}l-${d} ${d}z`, top)
+            + shape(`M${x + w} ${y}l${d}-${d}v${w}l-${d} ${d}z`, side);
+    };
+    const base = hexCell(26, 43, 25, 12) + tokenSide(26, 37, 's', 19, 8.5, 6) + tokenTopShape(26, 37, 's', 19, 8.5);
+    return art(base + (shared
+        ? purple(11, 27, 12, 4) + halfCube(29, 27, 12, 4)
+        : purple(19, 25, 14, 5)));
 }
 
 /* ===================== หมวดแบบพับได้ ===================== */
@@ -655,10 +725,41 @@ const entryRow = (picture, label, pts, control) => `
 
 const note = text => `<p class="sec-note">${text}</p>`;
 
+/* กฎเต็มซ่อนไว้หลังปุ่ม จำว่าเปิดอันไหนไว้ข้ามการ render */
+const openRules = new Set();
+
+function toggleRule(id) {
+    openRules.has(id) ? openRules.delete(id) : openRules.add(id);
+    renderPlayers();
+    document.querySelector(`[data-rule="${id}"]`)?.focus({ preventScroll: true });
+}
+
+function ruleToggle(id, text) {
+    const open = openRules.has(id);
+    return `<button type="button" data-rule="${id}" onclick="toggleRule('${id}')" aria-expanded="${open}" class="rule-btn">ⓘ ${tr().ruleLabel}</button>
+        ${open ? `<p class="rule-text">${text}</p>` : ''}`;
+}
+
 /* ===== แม่น้ำ / เกาะ: แตะช่องหกเหลี่ยมเพื่อนับ 1–6 ===== */
 
-/** ชิ้นที่เพิ่งวาง (ใช้เล่นแอนิเมชันครั้งเดียว) */
-let trackDrop = null;
+/** ค่าก่อนเปลี่ยนของแม่น้ำ/เกาะ (ใช้เล่นแอนิเมชันวาง/หยิบครั้งเดียว ล้างหลัง render) */
+let trackFrom = null;
+
+/** เนื้อหาในช่อง: ชิ้นที่วางอยู่ / เลขช่อง / ชิ้นที่กำลังถูกหยิบออก */
+function trackContent(v, len, x, y, pieceSvg) {
+    const number = cls => `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${INK}" class="${cls}">${v}</text>`;
+    const changed = trackFrom !== null;
+    if (v <= len) {
+        const fresh = changed && v > trackFrom;
+        return `<g class="${fresh ? 'drop-in' : ''}" style="animation-delay:${fresh ? (v - trackFrom - 1) * 90 : 0}ms">${pieceSvg}</g>`;
+    }
+    if (changed && v <= Math.min(trackFrom, 6)) {
+        // หยิบจากช่องท้ายสุดก่อน
+        const delay = (Math.min(trackFrom, 6) - v) * 70;
+        return number('fade-in') + `<g class="lift-out" style="animation-delay:${delay}ms">${pieceSvg}</g>`;
+    }
+    return number('');
+}
 
 const waterToken = (x, y) => tokenSide(x, y - 4, 'u', 17, 8, 8) + tokenTop(x, y - 4, 'u', 17, 8);
 
@@ -668,10 +769,8 @@ function tapTrack(playerId, v) {
     const len = p.counts.water;
     // แตะชิ้นสุดท้ายซ้ำ = หยิบออกหนึ่งชิ้น
     const next = (len === v || (v === 6 && len > 6)) ? v - 1 : v;
-    trackDrop = next > len ? { from: len } : null;
     if (navigator.vibrate) navigator.vibrate(30);
     setField(playerId, 'counts', 'water', next, true);
-    trackDrop = null;
     document.querySelector(`[data-track="${v}"]`)?.focus({ preventScroll: true });
 }
 
@@ -686,11 +785,7 @@ function hexTrack(player, piece, label) {
     const cells = [1, 2, 3, 4, 5, 6].map(v => {
         const x = 32 + (v - 1) * 45;
         const y = v % 2 ? 38 : 60;
-        const on = v <= len;
-        const fresh = on && trackDrop && v > trackDrop.from;
-        const content = on
-            ? `<g class="${fresh ? 'drop-in' : ''}" style="animation-delay:${fresh ? (v - trackDrop.from - 1) * 90 : 0}ms">${piece(x, y)}</g>`
-            : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#5f594f">${v}</text>`;
+        const content = trackContent(v, len, x, y, piece(x, y));
         return `<g class="track-cell" role="button" tabindex="0" data-track="${v}" aria-pressed="${len === v}" aria-label="${label} ${v}"
             onclick="tapTrack('${player.id}',${v})" onkeydown="onTrackKey(event,'${player.id}',${v})">${hexCell(x, y, 30, 22)}${content}</g>`;
     }).join('');
@@ -710,6 +805,10 @@ function riverPicker(player) {
         + trackExtra(player, t.riverLengthLabel);
 }
 
+/** โทเคนบนเกาะแต่ละช่อง สลับภูมิประเทศให้เหมือนกระดานจริง */
+const ISLAND_TOKENS = ['g', 'y', 's', 'g', 'r', 'y'];
+const landToken = (x, y, c) => tokenSide(x, y - 4, c, 17, 8, 8) + tokenTop(x, y - 4, c, 17, 8);
+
 /** แผนที่เกาะ 5 คอลัมน์: เกาะ 6 ช่องอยู่ขอบบน/ล่าง (ไล่ตามเข็ม) น้ำอยู่ระหว่างกลาง */
 function islandMap(player, label) {
     const len = player.counts.water;
@@ -726,12 +825,7 @@ function islandMap(player, label) {
     const islands = slots.map(([c, r], i) => {
         const v = i + 1;
         const [x, y] = at(c, r);
-        const on = v <= len;
-        const fresh = on && trackDrop && v > trackDrop.from;
-        const land = (cy, fill) => `<path d="M${x - 26} ${cy}l13 -18h26l13 18l-13 18h-26z" fill="${fill}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
-        const content = on
-            ? `<g class="${fresh ? 'drop-in' : ''}" style="animation-delay:${fresh ? (v - trackDrop.from - 1) * 90 : 0}ms">${land(y + 2, '#a8875c')}${land(y - 3, '#e7d3a1')}</g>`
-            : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${INK}">${v}</text>`;
+        const content = trackContent(v, len, x, y, landToken(x, y, ISLAND_TOKENS[i]));
         return `<g class="track-cell" role="button" tabindex="0" data-track="${v}" aria-pressed="${len === v}" aria-label="${label} ${v}"
             onclick="tapTrack('${player.id}',${v})" onkeydown="onTrackKey(event,'${player.id}',${v})">${hexCell(x, y, 30, 22)}${content}</g>`;
     }).join('');
@@ -767,7 +861,8 @@ function terrainSections(player, totals) {
 
     return CATS.map(key => ({
         id: key, title: getCategoryDisplayName(key, board), color: colors[key], icon: catIcon(key),
-        score: totals.base[key], body: bodies[key]
+        score: totals.base[key], body: bodies[key] + ruleToggle(key, key === 'water' ? t.boardHint[board]
+            : board === 'D' && (key === 'trees' || key === 'fields') ? t.boardHint.D : t.terrainHints[key])
     }));
 }
 
@@ -898,15 +993,15 @@ function expansionSections(player, totals) {
         const spaces = player.sanctuaries.spaces;
         list.push({
             id: 'sanctuaries', title: t.sanctuariesTitle, color: '#0f969c', icon: 'landmark', score: totals.sanctuariesTotal,
-            body: entryRow(towerArt('yuuu', 7), t.sanctuarySpacesLabel, spaces * 3, stepper(pid, 'sanctuaries', 'spaces', spaces))
+            body: entryRow(towerArt('yuuu', 7), t.sanctuarySpacesLabel, spaces * 3, stepper(pid, 'sanctuaries', 'spaces', spaces)) + ruleToggle('sanctuaries', t.sanctuaryRule)
         });
     }
     if (globalSettings.whispersEnabled) {
         const { solo, shared } = player.whispers;
         list.push({
             id: 'whispers', title: t.whispersTitle, color: '#7e46c4', icon: 'ear', score: totals.whispersTotal,
-            body: entryRow(art(cubeShapes(15, 24, 'p')), t.whispersSoloLabel, solo * 2, stepper(pid, 'whispers', 'solo', solo))
-                + entryRow(art(cubeShapes(4, 28, 'p') + cubeShapes(29, 28, 'y')), t.whispersSharedLabel, shared * 5, stepper(pid, 'whispers', 'shared', shared))
+            body: entryRow(whisperArt(false), t.whispersSoloLabel, solo * 2, stepper(pid, 'whispers', 'solo', solo))
+                + entryRow(whisperArt(true), t.whispersSharedLabel, shared * 5, stepper(pid, 'whispers', 'shared', shared)) + ruleToggle('whispers', t.whispersHint)
         });
     }
     return list;
@@ -976,6 +1071,8 @@ function renderPlayers() {
                 class="art-card step-btn text-terracotta ${removeClass}">${ic('trash-2', 'w-4 h-4')}</button>
         </div>
         <div class="sections">${sectionColumns(sections, idx === players.length - 1)}</div>`;
+    trackFrom = null;
+    renderMobileTabs();
 }
 
 function showSummaryModal() {
