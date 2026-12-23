@@ -525,7 +525,20 @@ const CUBE_FILL = { p: ['#7e46c48c', '#7e46c455', '#7e46c4bf'], y: ['#f7c60080',
 const shape = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="1.25" stroke-linejoin="round"/>`;
 const hexCell = (cx, cy, rx, ry) => shape(`M${cx - rx} ${cy}l${rx / 2} -${ry}h${rx}l${rx / 2} ${ry}l-${rx / 2} ${ry}h-${rx}z`, '#e7e2cf');
 const tokenSide = (cx, y, c, rx, ry, h) => shape(`M${cx - rx} ${y}v${h}a${rx} ${ry} 0 0 0 ${2 * rx} 0v-${h}a${rx} ${ry} 0 0 1 -${2 * rx} 0z`, TOKEN_FILL[c]);
-const tokenTop = (cx, y, c, rx, ry) => shape(`M${cx - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 -${2 * rx} 0z`, TOKEN_FILL[c]);
+const tokenTopShape = (cx, y, c, rx, ry) => shape(`M${cx - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 -${2 * rx} 0z`, TOKEN_FILL[c]);
+
+/* ลายประจำสี ชุดเดียวกับแถบหมวดเดิม (วาดรอบจุด 0,0 รัศมีประมาณ 4) */
+const TOKEN_MOTIF = {
+    g: [-55, 0, 55].map(r => `<ellipse cy="-2.2" rx="1.3" ry="2.5" transform="rotate(${r})"/>`).join(''),
+    s: '<circle cx="-2.3" cy=".8" r="2"/><circle cy="-1" r="2.4"/><circle cx="2.4" cy=".8" r="1.9"/>',
+    y: '<circle cx="-1.9" r="1.8"/><circle cx="1.9" r="1.8"/><circle cy="-1.9" r="1.8"/><circle cy="1.9" r="1.8"/>',
+    r: '<g transform="rotate(12)"><rect x="-1.8" y="-3.2" width="3.6" height="6.4" rx=".7"/><rect x="2.7" y="-3.8" width="1.6" height="1.6"/><rect x="-4.4" y="1.6" width="1.6" height="1.6"/></g>',
+    u: '<path d="M-5.5-1q2.75-3 5.5 0t5.5 0M-5.5 2.5q2.75-3 5.5 0t5.5 0" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>',
+    b: '<path d="M-4-1.5h5M-1 1.5h5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>'
+};
+const motif = (x, y, c, sx, sy) => TOKEN_MOTIF[c]
+    ? `<g transform="translate(${x} ${y}) scale(${sx} ${sy})" fill="#fff" fill-opacity=".8" stroke-opacity=".8">${TOKEN_MOTIF[c]}</g>` : '';
+const tokenTop = (cx, y, c, rx, ry) => tokenTopShape(cx, y, c, rx, ry) + motif(cx, y, c, rx / 9, ry / 6);
 const art = inner => `<svg width="52" height="56" viewBox="0 0 52 56" aria-hidden="true" class="shrink-0">${inner}</svg>`;
 
 /** กองโทเคนบนช่องหกเหลี่ยม เช่น 'bbg' = น้ำตาล 2 + เขียว 1 (เรียงจากล่างขึ้นบน) */
@@ -537,18 +550,37 @@ function towerArt(colors, h = 8) {
         + tokenTop(26, base - (cs.length - 1) * h, cs[cs.length - 1], 13, 5.5));
 }
 
-/** สองช่องติดกัน (ทุ่งหญ้า / เกาะ) */
-function pairArt(c) {
-    const cell = (cx, cy) => hexCell(cx, cy, 14, 9) + tokenSide(cx, cy - 6, c, 9, 4, 6) + tokenTop(cx, cy - 6, c, 9, 4);
-    return art(cell(15, 24) + cell(36, 33));
+/** หลายช่องติดกันแบบใช้ขอบร่วมกันเหมือนบนกระดาน, stack เรียงจากล่างขึ้นบน เช่น 'sr' = อาคาร */
+function groupArt(cells, colors) {
+    const cs = colors.split('');
+    const bases = cells.map(([cx, cy]) => hexCell(cx, cy, 13, 8)).join('');
+    const stacks = [...cells].sort((p, q) => p[1] - q[1]).map(([cx, cy]) =>
+        cs.map((c, i) => tokenSide(cx, cy - 4 - i * 5, c, 8, 3.5, 4)).join('')
+        + tokenTop(cx, cy - 4 - (cs.length - 1) * 5, cs[cs.length - 1], 8, 3.5)).join('');
+    return art(bases + stacks);
 }
+// ช่องหกเหลี่ยมด้านบนแบน: ช่องข้างเคียงเยื้อง x = 1.5 × rx และ y = ry
+const pairArt = colors => groupArt([[16, 30], [35.5, 38]], colors);
+const trioArt = colors => groupArt([[16, 26], [16, 42], [35.5, 34]], colors);
 
-/** เกาะ: พื้นที่ว่างที่ถูกน้ำล้อมรอบ (ไม่มีโทเคน) */
-function islandArt() {
-    const water = [[0, -12], [13.5, -6], [13.5, 6], [0, 12], [-13.5, 6], [-13.5, -6]];
-    return art(water.map(([x, y]) => shape(`M${17 + x} ${30 + y}l4.5-6h9l4.5 6l-4.5 6h-9z`, '#0095e8')).join('')
-        + hexCell(26, 30, 9, 6));
-}
+/** โทเคนเล็กใช้แทนชื่อหมวดในหน้าต่างเลือกวิญญาณ */
+const TOKEN_OF = { trees: 'g', mountains: 's', fields: 'y', buildings: 'r', water: 'u' };
+const miniToken = (c, title) => `<svg width="30" height="22" viewBox="0 0 30 22" role="img" aria-label="${escapeAttr(title)}" class="self-center"><title>${escapeAttr(title)}</title>`
+    + tokenSide(15, 8, c, 13, 6, 6) + tokenTop(15, 8, c, 13, 6) + '</svg>';
+
+/** ภาพประกอบของแต่ละเงื่อนไขวิญญาณสัตว์ */
+const SPIRIT_ART = {
+    deer: { countA: () => towerArt('bg') },
+    owl: { countA: () => towerArt('g'), countB: () => towerArt('bbg') },
+    mountain_goat: { countA: () => towerArt('ss') },
+    marmot: { countA: () => towerArt('s'), countB: () => towerArt('sss') },
+    butterfly: { countA: () => towerArt('y') },
+    lion: { countA: () => pairArt('y'), countB: () => trioArt('y') },
+    cat: { countA: () => towerArt('sr') },
+    crane: { countA: () => pairArt('sr') },
+    turtle: { countA: () => towerArt('u') },
+    dragonfly: { countA: () => pairArt('u') }
+};
 
 function cubeShapes(x, y, c) {
     const [front, top, side] = CUBE_FILL[c];
@@ -623,18 +655,93 @@ const entryRow = (picture, label, pts, control) => `
 
 const note = text => `<p class="sec-note">${text}</p>`;
 
+/* ===== แม่น้ำ / เกาะ: แตะช่องหกเหลี่ยมเพื่อนับ 1–6 ===== */
+
+/** ชิ้นที่เพิ่งวาง (ใช้เล่นแอนิเมชันครั้งเดียว) */
+let trackDrop = null;
+
+const waterToken = (x, y) => tokenSide(x, y - 4, 'u', 17, 8, 8) + tokenTop(x, y - 4, 'u', 17, 8);
+
+function tapTrack(playerId, v) {
+    const p = findPlayer(playerId);
+    if (!p) return;
+    const len = p.counts.water;
+    // แตะชิ้นสุดท้ายซ้ำ = หยิบออกหนึ่งชิ้น
+    const next = (len === v || (v === 6 && len > 6)) ? v - 1 : v;
+    trackDrop = next > len ? { from: len } : null;
+    if (navigator.vibrate) navigator.vibrate(30);
+    setField(playerId, 'counts', 'water', next, true);
+    trackDrop = null;
+    document.querySelector(`[data-track="${v}"]`)?.focus({ preventScroll: true });
+}
+
+function onTrackKey(e, playerId, v) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    tapTrack(playerId, v);
+}
+
+function hexTrack(player, piece, label) {
+    const len = player.counts.water;
+    const cells = [1, 2, 3, 4, 5, 6].map(v => {
+        const x = 32 + (v - 1) * 45;
+        const y = v % 2 ? 38 : 60;
+        const on = v <= len;
+        const fresh = on && trackDrop && v > trackDrop.from;
+        const content = on
+            ? `<g class="${fresh ? 'drop-in' : ''}" style="animation-delay:${fresh ? (v - trackDrop.from - 1) * 90 : 0}ms">${piece(x, y)}</g>`
+            : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#5f594f">${v}</text>`;
+        return `<g class="track-cell" role="button" tabindex="0" data-track="${v}" aria-pressed="${len === v}" aria-label="${label} ${v}"
+            onclick="tapTrack('${player.id}',${v})" onkeydown="onTrackKey(event,'${player.id}',${v})">${hexCell(x, y, 30, 22)}${content}</g>`;
+    }).join('');
+    return `<svg class="hex-track" viewBox="0 0 290 84" role="group" aria-label="${label}">${cells}</svg>`;
+}
+
+/** ปุ่ม +/- โผล่เมื่อครบ 6 ช่อง */
+function trackExtra(player, label) {
+    const len = player.counts.water;
+    return len >= 6 ? `<div class="entry-row"><div class="entry-label">${label}</div>${stepper(player.id, 'counts', 'water', len)}</div>` : '';
+}
+
 function riverPicker(player) {
     const t = tr();
+    return note(t.riverQuestion)
+        + hexTrack(player, waterToken, getCategoryDisplayName('water', 'A'))
+        + trackExtra(player, t.riverLengthLabel);
+}
+
+/** แผนที่เกาะ 5 คอลัมน์: เกาะ 6 ช่องอยู่ขอบบน/ล่าง (ไล่ตามเข็ม) น้ำอยู่ระหว่างกลาง */
+function islandMap(player, label) {
     const len = player.counts.water;
-    const set = n => `setField('${player.id}','counts','water',${n},true)`;
-    const chips = [1, 2, 3, 4, 5, 6].map(n => {
-        const on = len === n || (n === 6 && len > 6);
-        const value = n === 6 && len > 6 ? len : n;
-        return `<button type="button" onclick="${set(on ? 0 : n)}" aria-pressed="${on}" class="river-btn art-card ${on ? 'is-on' : ''}">
-            <b>${n === 6 ? '6+' : n}</b><span>${calcRiverScore(value)} ${t.ptsUnit}</span></button>`;
+    const at = (c, r) => [30 + c * 45, 22 + r * 44 + (c % 2 ? 22 : 0)];
+    const slots = [[0, 0], [2, 0], [4, 0], [4, 2], [2, 2], [0, 2]];
+    let water = '';
+    for (let c = 0; c < 5; c++) {
+        for (let r = 0; r < (c % 2 ? 2 : 3); r++) {
+            if (slots.some(([sc, sr]) => sc === c && sr === r)) continue;
+            const [x, y] = at(c, r);
+            water += hexCell(x, y, 30, 22) + waterToken(x, y);
+        }
+    }
+    const islands = slots.map(([c, r], i) => {
+        const v = i + 1;
+        const [x, y] = at(c, r);
+        const on = v <= len;
+        const fresh = on && trackDrop && v > trackDrop.from;
+        const land = (cy, fill) => `<path d="M${x - 26} ${cy}l13 -18h26l13 18l-13 18h-26z" fill="${fill}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+        const content = on
+            ? `<g class="${fresh ? 'drop-in' : ''}" style="animation-delay:${fresh ? (v - trackDrop.from - 1) * 90 : 0}ms">${land(y + 2, '#a8875c')}${land(y - 3, '#e7d3a1')}</g>`
+            : `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${INK}">${v}</text>`;
+        return `<g class="track-cell" role="button" tabindex="0" data-track="${v}" aria-pressed="${len === v}" aria-label="${label} ${v}"
+            onclick="tapTrack('${player.id}',${v})" onkeydown="onTrackKey(event,'${player.id}',${v})">${hexCell(x, y, 30, 22)}${content}</g>`;
     }).join('');
-    const longer = len >= 6 ? `<div class="entry-row"><div class="entry-label">${t.riverLengthLabel}</div>${stepper(player.id, 'counts', 'water', len)}</div>` : '';
-    return `${note(t.riverQuestion)}<div class="river-grid">${chips}</div>${longer}`;
+    return `<svg class="hex-track" viewBox="-2 -2 244 138" style="max-width:290px" role="group" aria-label="${label}">${water}${islands}</svg>`;
+}
+
+function islandPicker(player) {
+    const t = tr();
+    const label = getCategoryDisplayName('water', 'B');
+    return note(t.islandsCountLabel) + islandMap(player, label) + trackExtra(player, label);
 }
 
 function terrainSections(player, totals) {
@@ -653,18 +760,15 @@ function terrainSections(player, totals) {
         fields: entryRow(pairArt('y'), `${t.fieldGroupsLabel} (x${M.fields})`, c.fieldGroups * M.fields, step('fieldGroups')),
         buildings: entryRow(towerArt('sr'), `${t.buildingsCountLabel} (x${M.buildings})`, c.buildings * M.buildings, step('buildings')),
         water: board === 'B'
-            ? entryRow(islandArt(), t.islandsCountLabel, c.water * 5, step('water'))
+            ? islandPicker(player)
             : riverPicker(player)
     };
     const colors = { trees: '#6ca622', mountains: '#7d8084', fields: '#f7c600', buildings: '#e82e46', water: '#0095e8' };
 
-    return CATS.map(key => {
-        const diff = totals.final[key] - totals.base[key];
-        return {
-            id: key, title: getCategoryDisplayName(key, board), color: colors[key], icon: catIcon(key),
-            score: totals.final[key], calc: diff > 0 ? `${totals.base[key]} + ${diff}` : '', body: bodies[key]
-        };
-    });
+    return CATS.map(key => ({
+        id: key, title: getCategoryDisplayName(key, board), color: colors[key], icon: catIcon(key),
+        score: totals.base[key], body: bodies[key]
+    }));
 }
 
 /* ===================== การ์ดสัตว์ ===================== */
@@ -736,11 +840,15 @@ function openSpiritPicker(playerId) {
     const choice = (key, cond) => `
         <button type="button" onclick="chooseSpirit('${playerId}','${key}')" aria-pressed="${p.spirit.type === key}"
             class="spirit-choice art-card ${p.spirit.type === key ? 'is-on' : ''}"><b>${getSpiritName(key)}</b><span>${cond}</span></button>`;
-    const group = (title, choices) => `<div><h3 class="spirit-group">${title}</h3><div class="spirit-grid">${choices}</div></div>`;
-    const groups = CATS.map(cat => group(getCategoryDisplayName(cat, globalSettings.board),
-        Object.entries(SPIRIT_CATALOG).filter(([, def]) => def.category === cat)
-            .map(([key, def]) => choice(key, def.fields.map(f => f.label[lang] || f.label.th).join(' · '))).join('')
-    )).join('') + group(t.spiritCustom, choice('custom', t.spiritCustomPointsLabel));
+    const rows = CATS.map(cat => {
+        const title = getCategoryDisplayName(cat, globalSettings.board);
+        const choices = Object.entries(SPIRIT_CATALOG).filter(([, def]) => def.category === cat)
+            .map(([key, def]) => choice(key, def.fields.map(f => f.label[lang] || f.label.th).join(' · '))).join('');
+        return `<div class="spirit-row" role="group" aria-label="${escapeAttr(title)}">${miniToken(TOKEN_OF[cat], title)}${choices}</div>`;
+    }).join('');
+    const customBtn = `<button type="button" onclick="chooseSpirit('${playerId}','custom')" aria-pressed="${p.spirit.type === 'custom'}"
+        class="next-btn is-dashed ${p.spirit.type === 'custom' ? 'is-on' : ''}">${t.spiritCustom}</button>`;
+    const groups = rows + customBtn;
 
     const box = document.createElement('div');
     box.id = 'spirit-picker';
@@ -754,7 +862,7 @@ function openSpiritPicker(playerId) {
             <h2>${t.chooseSpiritLabel}</h2>
             <button type="button" onclick="closeSpiritPicker()" aria-label="${escapeAttr(t.closeBtn)}" class="art-card step-btn">${ic('x', 'w-5 h-5')}</button>
         </div>
-        <div class="overflow-y-auto p-3 flex flex-col gap-3" style="min-height:0">${groups}</div>
+        <div class="overflow-y-auto p-3 flex flex-col gap-1.5" style="min-height:0">${groups}</div>
     </div>`;
     document.body.appendChild(box);
     document.addEventListener('keydown', onSpiritPickerKey);
@@ -770,20 +878,13 @@ function spiritSection(player, totals) {
     let body = `<button type="button" ${open} class="next-btn is-dashed">${t.chooseSpiritLabel}</button>`;
 
     if (picked) {
-        const custom = sp.type === 'custom';
-        const def = SPIRIT_CATALOG[sp.type];
-        const target = custom ? sp.customCategory : def.category;
-        const targetName = target === 'spiritBonus' ? t.categories.spiritBonus : getCategoryDisplayName(target, globalSettings.board);
-        body = `<button type="button" ${open} class="spirit-current art-card">
-            <span><b>${getSpiritName(sp.type)}</b><span>${t.spiritBonusNote}: ${targetName}</span></span><em>${t.changeLabel} ›</em></button>`;
-        if (custom) {
-            const options = ['spiritBonus', ...CATS].map(k =>
-                `<option value="${k}" ${sp.customCategory === k ? 'selected' : ''}>${k === 'spiritBonus' ? t.categories.spiritBonus : getCategoryDisplayName(k, globalSettings.board)}</option>`).join('');
-            body += `<div class="entry-row"><div class="entry-label">${t.spiritCustomCategoryLabel}</div>
-                <select onchange="setSpiritCustomCategory('${pid}', this.value)" class="art-card rounded-lg px-2 py-2 text-xs font-semibold">${options}</select></div>
-                <div class="entry-row"><div class="entry-label">${t.spiritCustomPointsLabel}</div>${stepper(pid, 'spirit', 'customPoints', sp.customPoints)}</div>`;
+        body = `<div class="spirit-current"><b>${getSpiritName(sp.type)}</b>
+            <button type="button" ${open} class="art-card spirit-change">${t.changeLabel}</button></div>`;
+        if (sp.type === 'custom') {
+            body += `<div class="entry-row"><div class="entry-label">${t.spiritCustomPointsLabel}</div>${stepper(pid, 'spirit', 'customPoints', sp.customPoints)}</div>`;
         } else {
-            body += def.fields.map(f => `<div class="entry-row"><div class="entry-label">${f.label[lang] || f.label.th}</div>${stepper(pid, 'spirit', f.key, sp[f.key])}</div>`).join('');
+            body += SPIRIT_CATALOG[sp.type].fields.map(f =>
+                entryRow(SPIRIT_ART[sp.type][f.key](), f.label[lang] || f.label.th, sanitizeInt(sp[f.key], 0) * f.mult, stepper(pid, 'spirit', f.key, sp[f.key]))).join('');
         }
     }
     return { id: 'spirit', title: t.spiritTitle, color: '#8aa5b4', icon: 'sparkles', score: totals.spiritPoints, body };
