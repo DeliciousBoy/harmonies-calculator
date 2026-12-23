@@ -219,7 +219,7 @@ const I18N = {
 
         // สรุปผล / รีเซ็ต
         summaryTitle: 'สรุปผลและอันดับผู้ชนะ',
-        summarySubtitle: 'แยกคะแนนรายหมวดเหมือนใบนับคะแนนของเกม เรียงตามคะแนนรวมสูงสุด',
+        summarySubtitle: 'ใบจดคะแนน บรรทัดสุดท้ายคือคะแนนรวม',
         winnerBadge: 'ผู้ชนะ',
         coWinnerBadge: 'ชนะร่วมกัน',
         noScoreStatus: 'ยังไม่เริ่มนับคะแนน',
@@ -327,7 +327,7 @@ const I18N = {
         closeBtn: 'Close',
 
         summaryTitle: 'Results',
-        summarySubtitle: 'Category breakdown like the game\'s scoresheet, ranked by total score',
+        summarySubtitle: 'Scoresheet. The last row is the total',
         winnerBadge: 'Winner',
         coWinnerBadge: 'Co-Winner',
         noScoreStatus: 'No Scores Entered',
@@ -342,3 +342,16 @@ const I18N = {
         confirmResetBtn: 'Reset Scores'
     }
 };
+
+// ข้อความของหน้ากรอกคะแนนแบบใหม่
+Object.assign(I18N.th, {
+    nextLabel: 'ถัดไป', nextPlayerLabel: 'ผู้เล่นคนถัดไป', doneLabel: 'เสร็จ', changeLabel: 'เปลี่ยน',
+    tapCardValue: 'แตะแต้มบนการ์ด', chooseSpiritLabel: 'เลือกวิญญาณสัตว์', riverQuestion: 'แม่น้ำสายที่ยาวที่สุดมีกี่โทเคน?'
+});
+Object.assign(I18N.en, {
+    nextLabel: 'Next', nextPlayerLabel: 'Next player', doneLabel: 'Done', changeLabel: 'Change',
+    tapCardValue: 'Tap the card value', chooseSpiritLabel: 'Choose a spirit', riverQuestion: 'How many tokens in your longest river?'
+});
+
+I18N.th.sheetTotal = 'รวม';
+I18N.en.sheetTotal = 'Total';

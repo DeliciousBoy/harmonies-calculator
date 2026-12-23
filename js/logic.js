@@ -320,7 +320,7 @@ function calcPlayerTotals(player) {
         spiritPoints: spirit.points,
         spiritCategory: spirit.targetCategory,
         standaloneSpirit,
-        animalsCount: animalsList.length,
+        animalsCount: animalsList.filter(a => sanitizeInt(a.points, 0) > 0).length,
         animalsTotal, sanctuariesTotal, whispersTotal, total
     };
 }

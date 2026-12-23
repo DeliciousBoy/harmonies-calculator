@@ -63,13 +63,6 @@
                     class="relative art-card h-9 min-w-9 px-2.5 rounded-xl hover:bg-parchmentDeep text-ink font-semibold text-sm cursor-pointer"></button>
                 <button type="button" onclick="modal('settings-modal', true)" id="btn-game-settings"
                     class="relative art-card h-9 min-w-9 px-2.5 rounded-xl hover:bg-parchmentDeep text-ink font-semibold text-sm cursor-pointer"></button>
-                <button type="button" onclick="modal('reset-modal', true)" id="btn-reset"
-                    class="art-card h-9 min-w-9 px-2.5 rounded-xl text-terracotta hover:bg-terracotta/10 font-semibold text-sm cursor-pointer"></button>
-
-                <span class="w-0.5 h-6 bg-ink/25 mx-0.5 sm:mx-1" aria-hidden="true"></span>
-
-                <button type="button" onclick="addPlayer()" id="btn-add-player"
-                    class="art-card h-9 min-w-9 sm:min-w-[7.5rem] px-2.5 sm:px-3 rounded-xl text-forest hover:bg-forest/10 font-bold text-sm cursor-pointer"></button>
                 <button type="button" onclick="showSummaryModal()" id="btn-summary"
                     class="press h-9 min-w-9 sm:min-w-[7.5rem] px-2.5 sm:px-3 rounded-xl bg-forest hover:bg-[#238045] text-white border-2 border-ink shadow-[0_2px_0_#292520] font-bold text-sm cursor-pointer"></button>
             </div>
@@ -78,8 +71,8 @@
 
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
         <div id="token-tracker" class="mb-4"></div>
-        <div id="player-tabs-bar" class="flex lg:hidden items-center gap-2 overflow-x-auto pb-3 mb-4"></div>
-        <div id="players-container" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+        <div id="player-tabs-bar" class="flex items-center gap-2 overflow-x-auto pb-3 mb-2"></div>
+        <div id="players-container"></div>
     </main>
 
     <div id="toast-message"
@@ -123,7 +116,10 @@
                 </div>
             </div>
 
-            <div class="modal-foot">
+            <div class="modal-foot flex flex-col gap-2">
+                <button type="button" onclick="modal('settings-modal', false); modal('reset-modal', true)"
+                    id="btn-reset"
+                    class="art-card w-full py-2.5 rounded-xl text-terracotta font-bold text-sm cursor-pointer"></button>
                 <button type="button" onclick="modal('settings-modal', false)" id="settings-btn-close-bottom"
                     class="press w-full py-2.5 bg-forest hover:bg-[#238045] text-white border-2 border-ink shadow-[0_2px_0_#292520] font-bold text-sm rounded-xl cursor-pointer"></button>
             </div>
