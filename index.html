@@ -5,8 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Harmonies Score Calculator</title>
-    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-    <script src="js/icons-data.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -14,100 +12,62 @@
         rel="stylesheet">
     <link rel="icon" type="image/png" sizes="512x512" href="favicon.png?v=2">
     <meta name="theme-color" content="#2b9654">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Noto Sans Thai', 'Inter', 'sans-serif'] },
-                    colors: {
-                        parchment: '#f4f1e6',
-                        parchmentDeep: '#e7e2cf',
-                        cardSurface: '#fffef9',
-                        ink: '#292520',
-                        inkMuted: '#5f594f',
-                        lineSoft: '#d3cdb6',
-                        forest: '#6ca622',        /* ต้นไม้ */
-                        stoneSlate: '#7d8084',    /* ภูเขา */
-                        meadow: '#f7c600',        /* ทุ่งหญ้า */
-                        terracotta: '#e82e46',    /* อาคาร */
-                        riverBlue: '#0095e8',     /* แม่น้ำ */
-                        amberCard: '#f29f1d',     /* การ์ดสัตว์ */
-                        sageSpirit: '#c5d4dc',    /* วิญญาณสัตว์ */
-                        sanctuaryTeal: '#0f969c', /* Sanctuaries */
-                        whispersPlum: '#7e46c4'   /* Whispers */
-                    }
-                }
-            }
-        };
-    </script>
     <link rel="stylesheet" href="css/style.css">
 </head>
 
-<body class="min-h-screen flex flex-col">
+<body>
 
-    <header class="sticky top-0 z-20 bg-cardSurface border-b-[3px] border-ink">
-        <div class="max-w-6xl mx-auto px-2 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 shrink-0 rounded-full overflow-hidden flex items-center justify-center">
-                    <img src="favicon.png" alt="" aria-hidden="true" class="w-full h-full object-cover object-center">
-                </div>
-                <div class="hidden sm:block min-w-0">
-                    <h1 id="ui-app-title" class="text-base sm:text-lg font-extrabold text-ink tracking-tight truncate">
-                    </h1>
-                    <p id="ui-app-subtitle" class="text-xs text-inkMuted truncate"></p>
+    <header>
+        <div class="page bar">
+            <div class="brand">
+                <img src="favicon.png" alt="" class="logo">
+                <div class="brand-text">
+                    <h1 data-t="appTitle"></h1>
+                    <p data-t="appSubtitle"></p>
                 </div>
             </div>
-
-            <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <div class="head-actions">
                 <button type="button" onclick="toggleLanguage()" id="btn-lang-toggle"
-                    class="relative art-card h-9 min-w-9 px-2.5 rounded-xl hover:bg-parchmentDeep text-ink font-semibold text-sm cursor-pointer"></button>
+                    class="art-card head-btn"></button>
                 <button type="button" onclick="modal('settings-modal', true)" id="btn-game-settings"
-                    class="relative art-card h-9 min-w-9 px-2.5 rounded-xl hover:bg-parchmentDeep text-ink font-semibold text-sm cursor-pointer"></button>
-                <button type="button" onclick="showSummaryModal()" id="btn-summary"
-                    class="press h-9 min-w-9 sm:min-w-[7.5rem] px-2.5 sm:px-3 rounded-xl bg-forest hover:bg-[#238045] text-white border-2 border-ink shadow-[0_2px_0_#292520] font-bold text-sm cursor-pointer"></button>
+                    class="art-card head-btn"></button>
+                <button type="button" onclick="showSummaryModal()" id="btn-summary" class="press head-btn"></button>
             </div>
         </div>
     </header>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
-        <div id="token-tracker" class="mb-4"></div>
-        <div id="player-tabs-bar" class="flex items-center gap-2 overflow-x-auto pb-3 mb-2"></div>
+    <main class="page">
+        <div id="player-tabs-bar"></div>
         <div id="players-container"></div>
     </main>
 
-    <div id="toast-message"
-        class="hidden fixed bottom-5 right-5 bg-ink text-cardSurface px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium z-50">
-    </div>
+    <div id="toast-message" class="hidden"></div>
 
-    <footer class="bg-cardSurface border-t-[3px] border-ink py-4 mt-8">
-        <div id="ui-footer-text" class="max-w-6xl mx-auto px-4 text-center text-xs text-inkMuted"></div>
+    <footer>
+        <div class="page" data-t="footerText"></div>
     </footer>
 
-
-    <!-- Game Settings Modal -->
-    <div id="settings-modal" onclick="if(event.target===this) modal('settings-modal', false)"
-        class="hidden fixed inset-0 bg-ink/50 z-40 flex items-center justify-center p-4">
-        <div class="modal-card rounded-2xl max-w-lg w-full flex flex-col">
+    <!-- ตั้งค่า -->
+    <div id="settings-modal" onclick="if(event.target===this) modal('settings-modal', false)" class="overlay hidden">
+        <div class="modal-card scroll">
             <div class="modal-head">
-                <h2 id="settings-modal-title" class="text-lg sm:text-xl font-extrabold"></h2>
-                <p id="settings-modal-subtitle" class="text-xs mt-0.5"></p>
+                <h2 data-t="settingsModalTitle"></h2>
+                <p data-t="settingsModalSubtitle"></p>
             </div>
-
-            <div class="modal-body flex flex-col gap-4">
-                <div class="art-inset rounded-xl p-3.5 flex flex-col gap-2.5">
-                    <span id="ui-global-board-label" class="text-xs sm:text-sm font-bold text-ink"></span>
-                    <div id="global-board-buttons" class="grid grid-cols-4 gap-1.5"></div>
-                    <p id="ui-global-board-hint"
-                        class="text-xs text-inkMuted leading-relaxed pt-1 border-t border-lineSoft"></p>
+            <div class="modal-body settings-body">
+                <div class="panel">
+                    <span class="panel-title" data-t="boardLabel"></span>
+                    <div id="global-board-buttons"></div>
+                    <p id="ui-global-board-hint"></p>
                 </div>
-                <div class="art-inset rounded-xl p-3.5 flex flex-col gap-2.5">
-                    <span id="ui-global-spirit-label" class="text-xs sm:text-sm font-bold text-ink"></span>
+                <div class="panel">
+                    <span class="panel-title" data-t="globalSpiritLabel"></span>
                     <button type="button" onclick="toggleGlobal('spiritsEnabled')" id="btn-global-spirits" role="switch"
                         class="switch-row art-card"></button>
                 </div>
-                <div class="art-inset rounded-xl p-3.5 flex flex-col gap-2.5">
-                    <span id="ui-global-exp-label" class="text-xs sm:text-sm font-bold text-ink"></span>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="panel">
+                    <span class="panel-title" data-t="globalExpLabel"></span>
+                    <div class="switch-list">
                         <button type="button" onclick="toggleGlobal('sanctuariesEnabled')" id="btn-global-sanctuaries"
                             role="switch" class="switch-row art-card"></button>
                         <button type="button" onclick="toggleGlobal('whispersEnabled')" id="btn-global-whispers"
@@ -115,52 +75,66 @@
                     </div>
                 </div>
             </div>
-
-            <div class="modal-foot flex flex-col gap-2">
-                <button type="button" onclick="modal('settings-modal', false); modal('reset-modal', true)"
-                    id="btn-reset"
-                    class="art-card w-full py-2.5 rounded-xl text-terracotta font-bold text-sm cursor-pointer"></button>
+            <div class="modal-foot">
+                <button type="button" onclick="openHistory()" id="btn-history" data-t="historyTitle" data-icon="trophy"
+                    class="btn art-card"></button>
+                <button type="button" onclick="modal('settings-modal', false); askReset()" id="btn-reset"
+                    data-t="resetBtn" data-icon="rotate-ccw" class="btn art-card btn-remove"></button>
                 <button type="button" onclick="modal('settings-modal', false)" id="settings-btn-close-bottom"
-                    class="press w-full py-2.5 bg-forest hover:bg-[#238045] text-white border-2 border-ink shadow-[0_2px_0_#292520] font-bold text-sm rounded-xl cursor-pointer"></button>
+                    data-t="closeBtn" data-icon="check" class="btn press btn-primary"></button>
             </div>
         </div>
     </div>
 
-    <!-- Results Modal -->
-    <div id="summary-modal" class="hidden fixed inset-0 bg-ink/50 z-40 flex items-center justify-center">
-        <div class="modal-card rounded-2xl max-w-2xl w-full flex flex-col">
+    <!-- สรุปผล -->
+    <div id="summary-modal" class="overlay hidden">
+        <div class="modal-card">
             <div class="modal-head">
-                <h2 id="summary-modal-title" class="text-lg sm:text-xl font-extrabold"></h2>
-                <p id="summary-modal-subtitle" class="text-xs mt-0.5"></p>
+                <h2 data-t="summaryTitle"></h2>
             </div>
-            <div id="leaderboard-list" class="modal-body space-y-3.5 overflow-y-auto flex-1"></div>
-            <div class="modal-foot pt-1">
+            <div id="leaderboard-list" class="modal-body"></div>
+            <div class="modal-foot spaced">
+                <button type="button" onclick="saveResult()" id="summary-btn-save" class="btn art-card"></button>
                 <button type="button" onclick="modal('summary-modal', false)" id="summary-btn-close-bottom"
-                    class="press w-full py-2.5 bg-forest hover:bg-[#238045] text-white border-2 border-ink shadow-[0_2px_0_#292520] font-bold text-sm rounded-xl cursor-pointer"></button>
+                    data-t="closeBtn" data-icon="x" class="btn press btn-primary"></button>
             </div>
         </div>
     </div>
 
-    <!-- Reset Confirmation Modal -->
-    <div id="reset-modal" class="hidden fixed inset-0 bg-ink/50 z-40 flex items-center justify-center p-4">
-        <div class="modal-card rounded-2xl max-w-sm w-full">
+    <!-- ประวัติการเล่น -->
+    <div id="history-modal" onclick="if(event.target===this) modal('history-modal', false)" class="overlay hidden">
+        <div class="modal-card scroll">
             <div class="modal-head">
-                <h3 id="reset-modal-title" class="text-lg font-extrabold"></h3>
+                <h2 data-t="historyTitle"></h2>
+            </div>
+            <div id="history-body" class="modal-body"></div>
+            <div class="modal-foot spaced">
+                <button type="button" onclick="modal('history-modal', false)" id="history-btn-close" data-t="closeBtn"
+                    data-icon="x" class="btn press btn-primary"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ยืนยันรีเซ็ต / เปลี่ยนด้านกระดาน -->
+    <div id="reset-modal" class="overlay hidden">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="reset-modal-title"></h3>
             </div>
             <div class="modal-body">
-                <p id="reset-modal-desc" class="text-sm text-inkMuted mb-6"></p>
-                <div class="flex gap-3">
-                    <button type="button" onclick="modal('reset-modal', false)" id="reset-btn-cancel"
-                        class="art-card flex-1 py-2.5 hover:bg-parchmentDeep text-ink font-semibold text-sm rounded-xl cursor-pointer"></button>
-                    <button type="button" onclick="confirmResetScores()" id="reset-btn-confirm"
-                        class="press flex-1 py-2.5 bg-terracotta hover:bg-[#c93a32] text-white border-2 border-ink shadow-[0_2px_0_#292520] font-bold text-sm rounded-xl cursor-pointer"></button>
+                <p id="reset-modal-desc"></p>
+                <div class="actions">
+                    <button type="button" onclick="modal('reset-modal', false)" id="reset-btn-cancel" data-t="cancelBtn"
+                        data-icon="x" class="btn art-card"></button>
+                    <button type="button" onclick="confirmReset()" id="reset-btn-confirm"
+                        class="btn press btn-danger"></button>
                 </div>
             </div>
         </div>
     </div>
 
     <script src="js/data.js"></script>
-    <script src="js/logic.js"></script>
+    <script src="js/history.js"></script>
     <script src="js/app.js"></script>
 </body>
 
