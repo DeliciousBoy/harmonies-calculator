@@ -1046,12 +1046,12 @@ footer .page {
 
 .tie-row,
 .tie-row>div,
-.history-top {
+/* .history-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: .5rem;
-}
+} */
 
 .tie-row>b {
     overflow: hidden;
@@ -1086,7 +1086,7 @@ footer .page {
 }
 
 /* ประวัติการเล่น */
-#history-modal .modal-card>* {
+/* #history-modal .modal-card>* {
     flex: none;
 }
 
@@ -1150,7 +1150,7 @@ footer .page {
 .history-line.is-winner {
     background: var(--win);
     font-weight: 800;
-}
+} */
 
 /* วางหลัง .overlay / .modal-card เพราะหน้าต่างรีเซ็ตแคบกว่าและตัวอักษรหัวข้อคงที่ */
 #reset-modal .modal-card {

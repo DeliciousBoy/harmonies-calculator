@@ -277,7 +277,9 @@ function setBoard(side, confirmed) {
     if (settings.board === side) return;
     if (!confirmed && players.some(hasScoreData)) return askReset(side);
 
-    const snapshot = JSON.stringify({ board: settings.board, players, gameId: historyStore.currentId });
+    // const snapshot = JSON.stringify({ board: settings.board, players, gameId: historyStore.currentId });
+    const snapshot = JSON.stringify({ board: settings.board, players});
+
     settings.board = side;
     resetScores();
     saveAndRender();
@@ -790,7 +792,7 @@ function showSummaryModal() {
                 <tr><th scope="row"><i style="background:${color}"></i>${label}</th>${entries.map(e => `<td${winClass(e)}>${value(e)}</td>`).join('')}</tr>`).join('')}</tbody>
             <tfoot><tr><th scope="row">${t.sheetTotal}</th>${entries.map(e => `<td${winClass(e)}>${e.total}</td>`).join('')}</tr></tfoot>
         </table>${tiebreaker}`;
-    updateSaveButton(entries);
+    // updateSaveButton(entries)
     modal('summary-modal', true);
 }
 
