@@ -47,9 +47,9 @@
         <div class="page" data-t="footerText"></div>
     </footer>
 
-    <!-- ตั้งค่า -->
+    <!-- ตั้งค่า: จอแคบเป็นแผ่นจากด้านล่าง หัวและปุ่มอยู่กับที่ เลื่อนเฉพาะเนื้อหา -->
     <div id="settings-modal" onclick="if(event.target===this) modal('settings-modal', false)" class="overlay hidden">
-        <div class="modal-card scroll">
+        <div class="modal-card">
             <div class="modal-head">
                 <h2 data-t="settingsModalTitle"></h2>
                 <p data-t="settingsModalSubtitle"></p>
@@ -76,12 +76,10 @@
                 </div>
             </div>
             <div class="modal-foot">
-                <!-- <button type="button" onclick="openHistory()" id="btn-history" data-t="historyTitle" data-icon="trophy"
-                    class="btn art-card"></button> -->
                 <button type="button" onclick="modal('settings-modal', false); askReset()" id="btn-reset"
-                    data-t="resetBtn" data-icon="rotate-ccw" class="btn art-card btn-remove"></button>
+                    data-t="resetBtn" class="btn art-card btn-remove"></button>
                 <button type="button" onclick="modal('settings-modal', false)" id="settings-btn-close-bottom"
-                    data-t="closeBtn" data-icon="check" class="btn press btn-primary"></button>
+                    data-t="closeBtn" class="btn press btn-primary"></button>
             </div>
         </div>
     </div>
@@ -94,26 +92,11 @@
             </div>
             <div id="leaderboard-list" class="modal-body"></div>
             <div class="modal-foot spaced">
-                <!-- <button type="button" onclick="saveResult()" id="summary-btn-save" class="btn art-card"></button> -->
                 <button type="button" onclick="modal('summary-modal', false)" id="summary-btn-close-bottom"
                     data-t="closeBtn" data-icon="x" class="btn press btn-primary"></button>
             </div>
         </div>
     </div>
-
-    <!-- ประวัติการเล่น -->
-    <!-- <div id="history-modal" onclick="if(event.target===this) modal('history-modal', false)" class="overlay hidden">
-        <div class="modal-card scroll">
-            <div class="modal-head">
-                <h2 data-t="historyTitle"></h2>
-            </div>
-            <div id="history-body" class="modal-body"></div>
-            <div class="modal-foot spaced">
-                <button type="button" onclick="modal('history-modal', false)" id="history-btn-close" data-t="closeBtn"
-                    data-icon="x" class="btn press btn-primary"></button>
-            </div>
-        </div>
-    </div> -->
 
     <!-- ยืนยันรีเซ็ต / เปลี่ยนด้านกระดาน -->
     <div id="reset-modal" class="overlay hidden">
@@ -134,7 +117,6 @@
     </div>
 
     <script src="js/data.js"></script>
-    <!-- <script src="js/history.js"></script> -->
     <script src="js/app.js"></script>
 </body>
 

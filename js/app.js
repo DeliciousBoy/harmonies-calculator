@@ -269,7 +269,6 @@ function confirmReset() {
 }
 
 function resetScores() {
-    setHistoryGameId(null); // เริ่มเกมใหม่ ผลครั้งต่อไปบันทึกเป็นรายการใหม่
     players = players.map((p, i) => ({ ...makePlayer(i + 1), id: p.id, name: p.name }));
 }
 
@@ -277,9 +276,7 @@ function setBoard(side, confirmed) {
     if (settings.board === side) return;
     if (!confirmed && players.some(hasScoreData)) return askReset(side);
 
-    // const snapshot = JSON.stringify({ board: settings.board, players, gameId: historyStore.currentId });
-    const snapshot = JSON.stringify({ board: settings.board, players});
-
+    const snapshot = JSON.stringify({ board: settings.board, players });
     settings.board = side;
     resetScores();
     saveAndRender();
@@ -287,7 +284,6 @@ function setBoard(side, confirmed) {
         const prev = JSON.parse(snapshot);
         settings.board = prev.board;
         players = prev.players;
-        setHistoryGameId(prev.gameId);
         saveAndRender();
     });
 }
@@ -792,7 +788,6 @@ function showSummaryModal() {
                 <tr><th scope="row"><i style="background:${color}"></i>${label}</th>${entries.map(e => `<td${winClass(e)}>${value(e)}</td>`).join('')}</tr>`).join('')}</tbody>
             <tfoot><tr><th scope="row">${t.sheetTotal}</th>${entries.map(e => `<td${winClass(e)}>${e.total}</td>`).join('')}</tr></tfoot>
         </table>${tiebreaker}`;
-    // updateSaveButton(entries)
     modal('summary-modal', true);
 }
 
