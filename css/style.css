@@ -957,18 +957,21 @@ footer .page {
 }
 
 /* สรุปผล */
-#summary-modal {
+#summary-modal,
+#stats-modal {
     padding: max(.75rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
 }
 
-#summary-modal .modal-card {
+#summary-modal .modal-card,
+#stats-modal .modal-card {
     max-width: 42rem;
     min-height: 0;
     max-height: 90vh;
     max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
 }
 
-#leaderboard-list {
+#leaderboard-list,
+#stats-body {
     flex: 1;
     min-height: 0;
     overflow: hidden auto;
@@ -976,11 +979,13 @@ footer .page {
     padding-bottom: 0;
 }
 
-#leaderboard-list>* {
+#leaderboard-list>*,
+#stats-body>* {
     min-width: 0;
 }
 
-#leaderboard-list>*+* {
+#leaderboard-list>*+*,
+#stats-body>*+* {
     margin-top: .875rem;
 }
 
@@ -1134,6 +1139,178 @@ footer .page {
 .tie-input:focus {
     outline: none;
     box-shadow: 0 0 0 2px rgba(242, 159, 29, .4);
+}
+
+/* ===== บันทึกผล และสถิติ ===== */
+.btn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.note-input {
+    flex: none;
+    width: 100%;
+    min-height: 44px;
+    font-weight: 400;
+}
+
+#stats-modal .modal-card {
+    height: 100%;
+}
+
+#stats-body {
+    padding: .75rem .75rem 1rem;
+}
+
+#stats-modal .picker-head {
+    gap: .5rem;
+}
+
+#stats-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.me-select {
+    max-width: 9rem;
+    height: 44px;
+    padding: 0 .5rem;
+    border-radius: 12px;
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 700;
+    color: inherit;
+}
+
+.seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .375rem;
+}
+
+.seg .tab {
+    padding: 0 .25rem;
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .5rem;
+}
+
+.tiles>div {
+    display: flex;
+    flex-direction: column;
+    padding: .5rem .25rem;
+    text-align: center;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+
+.tiles b {
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.tiles span {
+    font-size: .75rem;
+    color: var(--muted);
+}
+
+.tip {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    padding: .875rem;
+    border: 1px solid var(--ink);
+    border-radius: 14px;
+    background: var(--win);
+    font-size: .8125rem;
+}
+
+.tip span {
+    font-size: .75rem;
+    font-weight: 800;
+}
+
+.tip b {
+    font-size: 1.125rem;
+    line-height: 1.5;
+}
+
+.card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    font-size: .875rem;
+}
+
+.record {
+    font-size: 1.25rem;
+}
+
+.fact {
+    display: flex;
+    flex-direction: column;
+    padding-top: .5rem;
+    border-top: 1px solid var(--line);
+    font-size: .8125rem;
+}
+
+.fact span {
+    font-size: .75rem;
+    color: var(--muted);
+}
+
+.list-row {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    width: 100%;
+    min-height: 44px;
+    border-top: 1px solid var(--line);
+    font-size: .8125rem;
+    text-align: left;
+}
+
+.list-row>:first-child {
+    flex: 1;
+}
+
+.list-row>b {
+    min-width: 2.75rem;
+    text-align: right;
+}
+
+.up {
+    color: #3f6212;
+}
+
+.down {
+    color: #b3182f;
+}
+
+.meter {
+    position: relative;
+    height: 12px;
+    margin-top: .25rem;
+    border-radius: 6px;
+    background: var(--cream);
+}
+
+.meter i {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+}
+
+.meter em {
+    position: absolute;
+    top: -3px;
+    width: 3px;
+    height: 18px;
+    background: var(--ink);
 }
 
 /* วางหลัง .overlay / .modal-card เพราะหน้าต่างรีเซ็ตแคบกว่าและตัวอักษรหัวข้อคงที่ */

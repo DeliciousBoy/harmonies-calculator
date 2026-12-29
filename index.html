@@ -29,6 +29,7 @@
             <div class="head-actions">
                 <button type="button" onclick="toggleLanguage()" id="btn-lang-toggle"
                     class="art-card head-btn"></button>
+                <button type="button" onclick="openStats()" id="btn-stats" class="art-card head-btn"></button>
                 <button type="button" onclick="modal('settings-modal', true)" id="btn-game-settings"
                     class="art-card head-btn"></button>
                 <button type="button" onclick="showSummaryModal()" id="btn-summary" class="press head-btn"></button>
@@ -92,9 +93,29 @@
             </div>
             <div id="leaderboard-list" class="modal-body"></div>
             <div class="modal-foot spaced">
-                <button type="button" onclick="modal('summary-modal', false)" id="summary-btn-close-bottom"
-                    data-t="closeBtn" data-icon="x" class="btn press btn-primary"></button>
+                <button type="button" onclick="saveGame()" id="btn-save-game" class="btn press btn-primary"></button>
+                <div class="actions">
+                    <button type="button" onclick="newGame()" data-t="newGameBtn" data-icon="rotate-ccw"
+                        class="btn art-card"></button>
+                    <button type="button" onclick="modal('summary-modal', false)" id="summary-btn-close-bottom"
+                        data-t="closeBtn" data-icon="x" class="btn art-card"></button>
+                </div>
             </div>
+        </div>
+    </div>
+
+    <!-- สถิติ และรายละเอียดเกม -->
+    <div id="stats-modal" class="overlay hidden">
+        <div class="modal-card">
+            <div class="picker-head">
+                <button type="button" onclick="setStats('gameId', null)" id="stats-back" class="art-card step-btn"></button>
+                <h2 id="stats-title"></h2>
+                <select id="stats-me" onchange="setStatsMe(this.value)" class="art-card me-select"></select>
+                <button type="button" onclick="modal('stats-modal', false)" id="stats-close"
+                    class="art-card step-btn"></button>
+            </div>
+            <div id="stats-body" class="modal-body"></div>
+            <input type="file" id="import-file" accept=".json,application/json" onchange="importGames(this)" class="hidden">
         </div>
     </div>
 
@@ -118,6 +139,7 @@
 
     <script src="js/data.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/stats.js"></script>
 </body>
 
 </html>

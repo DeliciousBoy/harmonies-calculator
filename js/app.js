@@ -270,13 +270,14 @@ function confirmReset() {
 
 function resetScores() {
     players = players.map((p, i) => ({ ...makePlayer(i + 1), id: p.id, name: p.name }));
+    startNewRecord();
 }
 
 function setBoard(side, confirmed) {
     if (settings.board === side) return;
     if (!confirmed && players.some(hasScoreData)) return askReset(side);
 
-    const snapshot = JSON.stringify({ board: settings.board, players });
+    const snapshot = JSON.stringify({ board: settings.board, players, record: stats.current });
     settings.board = side;
     resetScores();
     saveAndRender();
@@ -284,6 +285,8 @@ function setBoard(side, confirmed) {
         const prev = JSON.parse(snapshot);
         settings.board = prev.board;
         players = prev.players;
+        stats.current = prev.record;
+        persistStats();
         saveAndRender();
     });
 }
@@ -633,6 +636,12 @@ function renderHeader() {
         el.setAttribute('aria-label', label);
     };
     headButton('btn-lang-toggle', t.langToggle, `${ic('languages')}<span class="badge">${lang.toUpperCase()}</span>`);
+    headButton('btn-stats', t.statsBtn, ic('chart'));
+    $('stats-back').innerHTML = ic('chevron-left', 20);
+    $('stats-back').setAttribute('aria-label', t.backBtn);
+    $('stats-close').innerHTML = ic('x', 20);
+    $('stats-close').setAttribute('aria-label', t.closeBtn);
+    $('stats-me').setAttribute('aria-label', t.whoAmI);
     headButton('btn-summary', t.summaryBtn, `${ic('trophy')}<span class="wide-only">${t.summaryBtn}</span>`);
     headButton('btn-game-settings', t.settingsModalTitle, withIcon('settings', t.boards[settings.board]));
     $('btn-game-settings').setAttribute('aria-label', `${t.settingsModalTitle}: ${t.boards[settings.board]}`);
@@ -737,9 +746,8 @@ function renderPlayersKeepFocus() {
 
 /* ===================== สรุปผล ===================== */
 
-/** ใบจดคะแนน: ผู้เล่นเป็นคอลัมน์ (ตามลำดับที่นั่ง) หมวดคะแนนเป็นแถว */
-function showSummaryModal() {
-    const t = tr();
+/** คะแนนของทุกคนพร้อมผู้ชนะ ใช้ทั้งหน้าสรุปและตอนบันทึกผล */
+function summaryEntries() {
     const entries = players.map((p, i) => ({ id: p.id, name: displayName(p, i), cubes: p.tiebreakerCubes, ...calcTotals(p) }));
 
     // ผู้ชนะ: คะแนนรวมสูงสุด ถ้าเท่ากันดูจำนวนลูกบาศก์สัตว์บนกระดาน
@@ -747,15 +755,35 @@ function showSummaryModal() {
     const top = entries.filter(e => e.total === best);
     const bestCubes = Math.max(...top.map(e => e.cubes));
     entries.forEach(e => { e.isWinner = best > 0 && e.total === best && e.cubes === bestCubes; });
+    return entries;
+}
+
+/** ใบจดคะแนน: ผู้เล่นเป็นคอลัมน์ (ตามลำดับที่นั่ง) หมวดคะแนนเป็นแถว */
+function sheetHtml(entries, board, keys) {
+    const winClass = e => (e.isWinner ? ' class="is-winner"' : '');
+    return `
+        <table class="sheet">
+            <thead><tr><td><span class="sheet-board">${tr().boards[board]}</span></td>${entries.map(e => `
+                <th scope="col"${winClass(e)}><span class="sheet-name">${esc(e.name)}</span></th>`).join('')}</tr></thead>
+            <tbody>${keys.map(key => `
+                <tr><th scope="row"><i style="background:${catColor(key)}"></i>${statCatName(key, board)}</th>${entries.map(e => `<td${winClass(e)}>${catValue(e, key)}</td>`).join('')}</tr>`).join('')}</tbody>
+            <tfoot><tr><th scope="row">${tr().sheetTotal}</th>${entries.map(e => `<td${winClass(e)}>${e.total}</td>`).join('')}</tr></tfoot>
+        </table>`;
+}
+
+function showSummaryModal() {
+    const t = tr();
+    const entries = summaryEntries();
+    const best = Math.max(...entries.map(e => e.total));
+    const top = entries.filter(e => e.total === best);
+    const bestCubes = Math.max(...top.map(e => e.cubes));
     const winners = entries.filter(e => e.isWinner);
     const tied = best > 0 && top.length > 1;
 
-    const winClass = e => (e.isWinner ? ' class="is-winner"' : '');
-    const rows = CATS.map(key => [catName(key), TERRAIN[key].color, e => e.base[key]]);
-    rows.push([t.animalsTitle, '#f29f1d', e => e.animals]);
-    if (settings.spiritsEnabled || entries.some(e => e.spirit > 0)) rows.push([t.spiritTitle, '#c5d4dc', e => e.spirit]);
-    if (settings.sanctuariesEnabled) rows.push([t.sanctuariesTitle, '#0f969c', e => e.sanctuaries]);
-    if (settings.whispersEnabled) rows.push([t.whispersTitle, '#7e46c4', e => e.whispers]);
+    const keys = [...CATS, 'animals'];
+    if (settings.spiritsEnabled || entries.some(e => e.spirit > 0)) keys.push('spirit');
+    if (settings.sanctuariesEnabled) keys.push('sanctuaries');
+    if (settings.whispersEnabled) keys.push('whispers');
 
     let result = t.noScoreStatus;
     if (winners.length) {
@@ -781,13 +809,8 @@ function showSummaryModal() {
 
     $('leaderboard-list').innerHTML = `
         <p class="sheet-result" role="status">${result}</p>
-        <table class="sheet">
-            <thead><tr><td><span class="sheet-board">${t.boards[settings.board]}</span></td>${entries.map(e => `
-                <th scope="col"${winClass(e)}><span class="sheet-name">${esc(e.name)}</span></th>`).join('')}</tr></thead>
-            <tbody>${rows.map(([label, color, value]) => `
-                <tr><th scope="row"><i style="background:${color}"></i>${label}</th>${entries.map(e => `<td${winClass(e)}>${value(e)}</td>`).join('')}</tr>`).join('')}</tbody>
-            <tfoot><tr><th scope="row">${t.sheetTotal}</th>${entries.map(e => `<td${winClass(e)}>${e.total}</td>`).join('')}</tr></tfoot>
-        </table>${tiebreaker}`;
+        ${sheetHtml(entries, settings.board, keys)}${tiebreaker}${saveBoxHtml(entries)}`;
+    updateSaveButton(entries);
     modal('summary-modal', true);
 }
 
