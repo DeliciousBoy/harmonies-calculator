@@ -110,7 +110,7 @@ function startNewRecord() {
 const noFilters = () => ({ board: 'all', count: 'all', time: 'all', spiritsEnabled: 0, sanctuariesEnabled: 0, whispersEnabled: 0 });
 
 function openStats() {
-    statsView = { tab: 'overview', gameId: null, filtersOpen: false, hidden: new Set(), filters: noFilters() };
+    statsView = { tab: 'overview', gameId: null, sub: 'one', open: new Set(), filtersOpen: false, hidden: new Set(), filters: noFilters() };
     renderStats();
     modal('stats-modal', true);
     $('stats-body').scrollTop = 0;
@@ -190,26 +190,21 @@ function filterHtml(shownCount) {
     const option = (key, value, label, name = '') => `
         <button type="button" data-f="${key}-${value}" onclick="setFilter('${key}', ${arg(value)})"
             aria-pressed="${f[key] === value}" ${name ? `aria-label="${esc(name)}" title="${esc(name)}"` : ''}>${label}</button>`;
-    const group = (icon, title, body) => `
-        <div class="f-group" role="group" aria-label="${esc(title)}">
-            <h4>${withIcon(icon, title)}</h4>${body}
+    // ทุกแถวหน้าตาเดียวกัน: ชื่อทางซ้าย ตัวเลือกทางขวา เริ่มด้วย "ทั้งหมด"
+    const line = (mark, title, body) => `
+        <div class="f-row" role="group" aria-label="${esc(title)}">
+            <span>${mark}${title}</span><div class="f-seg">${body}</div>
         </div>`;
 
     const panel = !open ? '' : `
         <button type="button" class="f-backdrop" onclick="toggleFilters(false)" aria-label="${esc(t.closeBtn)}"></button>
         <div class="f-panel art-card">
-            ${group('settings', t.filterBoard, `<div class="f-boards">${BOARDS.map(side => `
-                <button type="button" data-f="board-${side}" onclick="setFilter('board', '${f.board === side ? 'all' : side}')"
-                    aria-pressed="${f.board === side}">${BOARD_ART[side]()}<span>${t.boards[side]}</span></button>`).join('')}</div>`)}
-            ${group('users', t.filterPlayers, `<div class="f-seg">${option('count', 'all', t.filterAll)}${[1, 2, 3, 4].map(n => option('count', n, n)).join('')}</div>`)}
-            ${group('calendar', t.filterTime, `<div class="f-seg">${option('time', 'all', t.filterAll)}${[30, 90].map(n => option('time', n, fill(t.filterDays, { n }))).join('')}</div>`)}
-            ${group('sparkles', t.filterModules, MODULES.map(key => `
-                <div class="f-module">
-                    <i style="background:${MODULE_COLOR[key]}">${ic(MODULE_ICON[key], 15)}</i><span>${moduleName(key)}</span>
-                    <div class="f-seg">${option(key, 0, t.filterAll)}
-                        ${option(key, 1, ic('check', 15), fill(t.moduleOn, { name: moduleName(key) }))}
-                        ${option(key, 2, ic('x', 15), fill(t.moduleOff, { name: moduleName(key) }))}</div>
-                </div>`).join(''))}
+            ${line(ic('settings', 15), t.filterBoard, option('board', 'all', t.filterAll)
+                + BOARDS.map(side => option('board', side, `${BOARD_ART[side]()}${side}`, t.boards[side])).join(''))}
+            ${line(ic('users', 15), t.filterPlayers, option('count', 'all', t.filterAll) + [1, 2, 3, 4].map(n => option('count', n, n)).join(''))}
+            ${line(ic('calendar', 15), t.filterTime, option('time', 'all', t.filterAll) + [30, 90].map(n => option('time', n, fill(t.filterDays, { n }))).join(''))}
+            ${MODULES.map(key => line(`<i style="background:${MODULE_COLOR[key]}">${ic(MODULE_ICON[key], 13)}</i>`, moduleName(key),
+                option(key, 0, t.filterAll) + option(key, 1, t.filterUsed) + option(key, 2, t.filterUnused))).join('')}
             <div class="f-foot">
                 <button type="button" class="btn art-card" onclick="clearFilters()" ${chosen.length ? '' : 'disabled'}>${t.filterClear}</button>
                 <button type="button" class="btn btn-primary art-card" data-f="done" onclick="toggleFilters(false)">${fill(t.filterShow, { n: shownCount })}</button>
@@ -221,7 +216,7 @@ function filterHtml(shownCount) {
             <button type="button" data-f="toggle" class="f-button art-card ${chosen.length ? 'is-on' : ''}" onclick="toggleFilters()" aria-expanded="${open}">
                 ${withIcon('sliders', t.filterTitle)}${chosen.length ? `<b>${chosen.length}</b>` : ''}
             </button>
-            ${chips}
+            <div class="f-chips">${chips}</div>
             <span class="f-count">${fill(t.filterResult, { n: shownCount, total: stats.games.length })}</span>
             ${panel}
         </div>`;
@@ -326,9 +321,11 @@ function overviewHtml(games, people) {
 
     return `
         <div class="tiles">${tiles.map(([label, value, sub]) => `<div><span>${label}</span><b>${value}</b><span>${sub}</span></div>`).join('')}</div>
+        <div class="cards">
         ${card(games.length > 10 ? t.trendRecent : t.trendTitle, lineChart(games, people))}
         ${ratios ? card(t.ratioTitle, ratios + `<div class="legend">${[['win', t.ratioWin], ['draw', t.ratioDraw], ['loss', t.ratioLoss]]
-            .map(([key, label]) => `<span><i class="is-${key}"></i>${label}</span>`).join('')}</div>`) : ''}`;
+            .map(([key, label]) => `<span><i class="is-${key}"></i>${label}</span>`).join('')}</div>`) : ''}
+        </div>`;
 }
 
 /** แถบคะแนนซ้อนแยกหมวด: [{ name, values: {หมวด: แต้ม}, total }] */
@@ -384,6 +381,27 @@ const miniTable = (head, rows) => `<div class="table-scroll"><table class="mini"
     <thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([first, ...rest]) => `<tr><th scope="row">${first}</th>${rest.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
 </table></div>`;
+
+/** การ์ดที่พับเก็บได้ จำไว้ว่าเปิดอันไหนอยู่ตลอดที่หน้าสถิติเปิด */
+const fold = (id, title, body) => `
+    <details class="sum-card" ${statsView.open.has(id) ? 'open' : ''} ontoggle="statsView.open[this.open ? 'add' : 'delete']('${id}')">
+        <summary class="sum-title">${title}</summary>${body}
+    </details>`;
+
+/** สรุปสั้นบนสุด: สายและวิญญาณต้องเล่นอย่างน้อย 3 เกมจึงนับ กันตัวเลขจากเกมเดียว */
+function highlightsHtml(styles, spirits, gaps, board) {
+    const t = tr();
+    const style = styles.find(g => g.key && g.list.length >= 3);
+    const spirit = spirits.find(g => g.list.length >= 3);
+    const [cat, gap] = gaps[0] || [];
+    const items = [
+        style && [styleDot(style.key), t.bestStyle, styleName(style.key, board), fill(t.avgPoints, { n: Math.round(style.total) })],
+        gap >= 1 && [styleDot(cat), t.bestCategory, statCatName(cat, board), fill(t.aboveGroup, { n: one(gap) })],
+        spirit && [ic('sparkles', 13), t.bestSpirit, spiritName(spirit.key), fill(t.avgPoints, { n: Math.round(spirit.total) })]
+    ].filter(Boolean);
+    return items.length ? `<div class="highlights">${items.map(([mark, label, value, sub]) =>
+        `<div><span>${label}</span><b>${mark}${value}</b><span>${sub}</span></div>`).join('')}</div>` : '';
+}
 
 function playerHtml(person, games, keys, board) {
     const t = tr();
@@ -445,23 +463,33 @@ function playerHtml(person, games, keys, board) {
         [...rivals.values()].map(v => [esc(v.name), v.win, v.draw, v.loss, signed(avg(v.gap))]));
 
     return `
+        ${highlightsHtml(styles, spirits, gaps, board)}
         <div class="tiles">${tiles.map(([label, value, sub]) => `<div><span>${label}</span><b>${value}</b><span>${sub}</span></div>`).join('')}</div>
-        ${card(t.stylesTitle, styleTable + `<p class="sec-note">${fill(t.stylesNote, { n: STYLE_GAP })}</p>`)}
-        ${spiritTable ? card(t.spiritsTitle, spiritTable) : ''}
-        ${cardText ? card(t.animalsTitle, cardText) : ''}
-        ${card(t.gapTitle, gapBars)}
-        ${winLoss ? card(t.winLossTitle, winLoss) : ''}
-        ${versus ? card(t.versusTitle, versus) : ''}`;
+        <div class="cards">
+            ${card(t.stylesTitle, styleTable + `<p class="sec-note">${fill(t.stylesNote, { n: STYLE_GAP })}</p>`)}
+            ${card(t.gapTitle, gapBars)}
+            ${spiritTable ? fold('spirits', t.spiritsTitle, spiritTable) : ''}
+            ${cardText ? fold('animals', t.animalsTitle, cardText) : ''}
+            ${winLoss ? fold('winloss', t.winLossTitle, winLoss) : ''}
+            ${versus ? fold('versus', t.versusTitle, versus) : ''}
+        </div>`;
 }
 
-/** เลือกคน แล้วดูบทวิเคราะห์ของคนนั้น ต่อด้วยภาพรวมทั้งวง */
+/** สลับดูรายคน หรือภาพรวมทั้งวง */
 function analysisHtml(games, people, everyone, board) {
+    const t = tr();
+    const one = statsView.sub === 'one';
+    const toggle = `<div class="subseg">${[['one', t.subOne], ['all', t.subAll]].map(([id, label]) =>
+        `<button type="button" data-f="sub-${id}" onclick="setStats('sub','${id}')" aria-pressed="${statsView.sub === id}">${label}</button>`).join('')}</div>`;
+    if (!one) return toggle + categoriesHtml(games, people, board);
+
     const person = people.find(p => p.key === statsView.player) || people[0];
-    const picker = `<div class="chip-row people">${people.map(p => `
-        <button type="button" data-f="player-${everyone.findIndex(x => x.key === p.key)}" aria-pressed="${p === person}"
-            onclick="setStats('player', allPeople()[${everyone.findIndex(x => x.key === p.key)}].key)"
-            class="art-card person ${p === person ? 'is-on' : ''}"><i style="background:${p.style[0]}"></i>${esc(p.name)}</button>`).join('')}</div>`;
-    return picker + playerHtml(person, games, usedCats(games), board) + `<h3 class="group-head">${tr().groupTitle}</h3>` + categoriesHtml(games, people, board);
+    const picker = `<div class="chip-row people">${people.map(p => {
+        const index = everyone.findIndex(x => x.key === p.key);
+        return `<button type="button" data-f="player-${index}" aria-pressed="${p === person}" onclick="setStats('player', allPeople()[${index}].key)"
+            class="art-card person ${p === person ? 'is-on' : ''}"><i style="background:${p.style[0]}"></i>${esc(p.name)}</button>`;
+    }).join('')}</div>`;
+    return toggle + picker + playerHtml(person, games, usedCats(games), board);
 }
 
 function categoriesHtml(games, people, board) {
@@ -477,9 +505,9 @@ function categoriesHtml(games, people, board) {
     </table></div>`;
     const mixed = MODULES.some(key => keys.includes(MODULE_EXTRA[key]) && games.some(g => !g.settings[key]));
 
-    return recordsHtml(people, keys, board)
+    return `<div class="cards">${recordsHtml(people, keys, board)
         + card(t.stackTitle, stackedBars(bars, keys, board))
-        + card(t.tableTitle, table + (mixed ? `<p class="sec-note">${t.mixedNote}</p>` : ''));
+        + card(t.tableTitle, table + (mixed ? `<p class="sec-note">${t.mixedNote}</p>` : ''))}</div>`;
 }
 
 function settingTags(game) {
@@ -488,13 +516,30 @@ function settingTags(game) {
     return [t.boards[game.board], ...MODULES.filter(key => game.settings[key]).map(key => names[key])].join(' · ');
 }
 
+function moduleIcons(game) {
+    const t = tr();
+    const names = { spiritsEnabled: t.spiritTitle, sanctuariesEnabled: t.sanctuariesTitle, whispersEnabled: t.whispersTitle };
+    return MODULES.filter(key => game.settings[key]).map(key =>
+        `<i role="img" aria-label="${esc(names[key])}" title="${esc(names[key])}" style="background:${MODULE_COLOR[key]}">${ic(MODULE_ICON[key], 12)}</i>`).join('');
+}
+
 function historyHtml(games) {
-    return games.map(g => `
-        <button type="button" onclick="setStats('gameId','${g.id}')" class="history-item art-card">
-            <span class="card-head"><b>${gameDate(g.at, true)}</b><span class="sec-note">${settingTags(g)}</span></span>
-            <span class="chip-row">${[...g.players].sort((a, b) => b.total - a.total || Number(b.isWinner) - Number(a.isWinner))
-                .map(p => `<span class="score-tag ${p.isWinner ? 'is-winner' : ''}">${p.isWinner ? ic('trophy', 13) : ''}${esc(p.name)} <b>${p.total}</b></span>`).join('')}</span>
-        </button>`).join('');
+    const months = new Map(); // games เรียงใหม่ไปเก่าอยู่แล้ว
+    games.forEach(g => {
+        const month = new Date(g.at).toLocaleString(lang === 'th' ? 'th-TH' : 'en-GB', { month: 'long', year: 'numeric' });
+        months.set(month, [...(months.get(month) || []), g]);
+    });
+    return [...months].map(([month, list]) => `
+        <section>
+            <h3 class="month">${month}<span>${fill(tr().monthGames, { n: list.length })}</span></h3>
+            <div class="history-list">${list.map(g => `
+                <button type="button" onclick="setStats('gameId','${g.id}')" class="history-item art-card">
+                    <span class="card-head"><b>${gameDate(g.at, true)}</b><span class="tags">${tr().boards[g.board]}${moduleIcons(g)}</span></span>
+                    <span class="chip-row">${[...g.players].sort((a, b) => b.total - a.total || Number(b.isWinner) - Number(a.isWinner))
+                        .map(p => `<span class="score-tag ${p.isWinner ? 'is-winner' : ''}">${p.isWinner ? ic('trophy', 13) : ''}${esc(p.name)} <b>${p.total}</b></span>`).join('')}</span>
+                </button>`).join('')}
+            </div>
+        </section>`).join('');
 }
 
 function detailHtml(game) {
@@ -526,10 +571,12 @@ function detailHtml(game) {
 
     return `
         <p class="sec-note">${settingTags(game)}</p>
+        <div class="cards">
         ${sheetHtml(game.players, game.board, keys)}
         ${story}
         ${card(t.sourceTitle, stackedBars(bars, keys, game.board))}
         ${compare}
+        </div>
         <div class="actions">
             <button type="button" onclick="deleteGame('${game.id}')" class="btn art-card btn-remove">${t.deleteGameBtn}</button>
             <button type="button" onclick="shareGame('${game.id}')" class="btn press btn-primary">${t.shareBtn}</button>
@@ -571,8 +618,8 @@ function renderStats() {
     const focused = document.activeElement?.dataset?.f;
     const scrolled = $('stats-body').querySelector('.f-panel')?.scrollTop;
     $('stats-body').innerHTML = `
-        <div class="seg">${[['overview', t.tabOverview], ['players', t.tabAnalysis], ['history', t.tabHistory]]
-            .map(([id, label]) => `<button type="button" onclick="setStats('tab','${id}')" aria-pressed="${tab === id}">${label}</button>`).join('')}</div>
+        <div class="stats-top"><div class="seg">${[['overview', t.tabOverview], ['players', t.tabAnalysis], ['history', t.tabHistory]]
+            .map(([id, label]) => `<button type="button" onclick="setStats('tab','${id}')" aria-pressed="${tab === id}">${label}</button>`).join('')}</div></div>
         ${filterHtml(games.length)}${people}
         ${boards.size > 1 && tab !== 'history' ? `<p class="sec-note">${t.mixedBoards}</p>` : ''}
         ${body}${tab === 'history' ? dataButtons : ''}`;
