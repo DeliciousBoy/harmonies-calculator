@@ -393,20 +393,24 @@ function purpleCube(x, y, w, d) {
         + shape(`M${x + w} ${y}l${d}-${d}v${w}l-${d} ${d}z`, '#7e46c4bf');
 }
 
-/** ครึ่งเหลือง (สัตว์) ครึ่งใส (วิญญาณ) */
+/** ครึ่งส้ม (สัตว์) ครึ่งใส (วิญญาณ) แบบใน rulebook */
 function halfCube(x, y, w, d) {
     const h = w / 2;
     return cubeBacking(x, y, w, d)
-        + shape(`M${x} ${y}h${h}v${w}h-${h}z`, '#f7c600d9')
+        + shape(`M${x} ${y}h${h}v${w}h-${h}z`, '#f08a1dd9')
         + shape(`M${x + h} ${y}h${h}v${w}h-${h}z`, '#ffffffb3')
         + shape(`M${x} ${y}l${d}-${d}h${h}l-${d} ${d}z`, '#ffd93db3')
         + shape(`M${x + h} ${y}l${d}-${d}h${h}l-${d} ${d}z`, '#ffffff99')
         + shape(`M${x + w} ${y}l${d}-${d}v${w}l-${d} ${d}z`, '#ffffff80');
 }
 
+/* กองโทเคนจากไทล์วิหารจริงใน Crescendo (ล่างขึ้นบน) เลือกมากระดานละแบบ เป็นภาพประกอบ ไม่มีผลกับคะแนน
+   A = บ่อน้ำร้อน, B = น้ำตก, C = กังหันลม, D = หุบผาแห้ง */
+const SANCTUARY_ART = { A: 'yuuu', B: 'ssuu', C: 'ybbr', D: 'yyss' };
+
 function whisperArt(shared) {
-    return art(hexCell(26, 43, 25, 12) + tokenSide(26, 37, 's', 19, 8.5, 6) + tokenFace(26, 37, 's', 19, 8.5)
-        + (shared ? purpleCube(11, 27, 12, 4) + halfCube(29, 27, 12, 4) : purpleCube(19, 25, 14, 5)));
+    return art(hexCell(26, 43, 25, 12) + token(26, 37, 'u', 19, 8.5, 6)
+        + (shared ? purpleCube(14, 29, 8, 3) + halfCube(27, 29, 8, 3) : purpleCube(21, 29, 8, 3)));
 }
 
 /* ===================== หมวดแบบพับได้ ===================== */
@@ -687,7 +691,7 @@ function expansionSections(totals) {
     if (settings.sanctuariesEnabled) {
         list.push({
             id: 'sanctuaries', title: t.sanctuariesTitle, color: '#0f969c', icon: 'landmark', score: totals.sanctuaries,
-            body: row(towerArt('yuuu', 7), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3) + ruleToggle('sanctuaries', t.sanctuaryRule)
+            body: row(towerArt(SANCTUARY_ART[settings.board], 7), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3) + ruleToggle('sanctuaries', t.sanctuaryRule)
         });
     }
     if (settings.whispersEnabled) {
