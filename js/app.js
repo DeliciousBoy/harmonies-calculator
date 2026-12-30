@@ -414,7 +414,6 @@ function whisperArt(shared) {
 const desktopQuery = window.matchMedia('(min-width: 1024px)');
 let openSection = 'trees';
 let animalPadOpen = false;
-const openRules = new Set(); // กฎที่กดเปิดไว้ จำข้ามการ render
 
 /* หลังการแตะที่ทำให้ปุ่มย้ายตำแหน่ง ให้เมินการแตะซ้ำช่วงสั้น ๆ */
 let tapLockUntil = 0;
@@ -437,12 +436,6 @@ function goNextPlayer() {
     lockTaps();
 }
 
-function toggleRule(id) {
-    openRules.delete(id) || openRules.add(id);
-    renderPlayers();
-    document.querySelector(`[data-rule="${id}"]`).focus({ preventScroll: true });
-}
-
 function toggleAnimalPad() {
     animalPadOpen = !animalPadOpen;
     renderPlayers();
@@ -451,9 +444,8 @@ function toggleAnimalPad() {
 const note = text => `<p class="sec-note">${text}</p>`;
 
 function ruleToggle(id, text) {
-    const open = openRules.has(id);
-    return `<button type="button" data-rule="${id}" onclick="toggleRule('${id}')" aria-expanded="${open}" class="rule-btn">ⓘ ${tr().ruleLabel}</button>
-        ${open ? `<p class="rule-text">${text}</p>` : ''}`;
+    return `<span class="rule-wrap"><button type="button" onclick="this.focus()" aria-describedby="rule-${id}" class="rule-btn">ⓘ ${tr().ruleLabel}</button>
+        <span id="rule-${id}" role="tooltip" class="rule-bubble">${text}</span></span>`;
 }
 
 function stepper(group, key, value = current()[group][key]) {
@@ -484,12 +476,6 @@ function chipHtml(picture, label, group, key, mult, v, extra = '') {
     </div>`;
 }
 
-/** จุดเล็ก ๆ ใต้อาคาร: ต้องมีโทเคนรอบ ๆ กี่สี */
-function colorDots(need) {
-    const text = lang === 'th' ? `ต้องล้อมด้วย ${need} สีขึ้นไป` : `Needs ${need}+ colors around`;
-    const dots = ['#6ca622', '#0095e8', '#f7c600', '#9a9da1'].slice(0, need).map(c => `<i style="background:${c}"></i>`).join('');
-    return `<span class="color-dots" role="img" aria-label="${text}" title="${text}">${dots}</span>`;
-}
 
 const tile = (picture, label, group, key, mult) => chipHtml(picture, label, group, key, mult, current()[group][key]);
 
@@ -565,15 +551,15 @@ function terrainSections(totals) {
     const bodies = {
         trees: () => levels('trees', ['g', 'bg', 'bbg']),
         mountains: () => levels('mountains', ['s', 'ss', 'sss']),
-        fields: () => tile(spiritArt('y', 2), `${t.fieldGroupsLabel} (x${M.fields})`, 'counts', 'fieldGroups', M.fields),
-        buildings: () => tile(towerArt('sr'), `${t.buildingsCountLabel} (x${M.buildings})`, 'counts', 'buildings', M.buildings)
-            .replace(/<\/div>\s*$/, colorDots(M.buildings === 8 ? 4 : 3) + '</div>'),
+        fields: () => tile(fieldArt(), `${t.fieldGroupsLabel} (x${M.fields})`, 'counts', 'fieldGroups', M.fields),
+        buildings: () => tile(buildingArt(M.buildings === 8 ? 4 : 3), `${t.buildingsCountLabel} · ${lang === 'th' ? `ล้อม ${M.buildings === 8 ? 4 : 3}+ สี` : `${M.buildings === 8 ? 4 : 3}+ colors`} (x${M.buildings})`, 'counts', 'buildings', M.buildings),
         water: waterPicker
     };
     return CATS.map(key => {
         const rule = key === 'water' || (board === 'D' && (key === 'trees' || key === 'fields')) ? t.boardHint[board] : t.terrainHints[key];
         return {
             id: key, title: catName(key), color: TERRAIN[key].color,
+            changed: (board === 'D' && (key === 'trees' || key === 'fields')) || (board === 'C' && key === 'buildings'),
             icon: key === 'water' && board === 'B' ? 'tree-palm' : TERRAIN[key].icon,
             score: totals.base[key], body: bodies[key]() + ruleToggle(key, rule)
         };
@@ -616,6 +602,23 @@ function linkNote(field, i) {
 }
 
 /** ปุ่มแยกตามความสูง ใช้ค่าเดียวกับหมวดต้นไม้/ภูเขา */
+/** ทุ่งหญ้าแบบใน rulebook: โทเคน 2 อันติดกัน + อันจาง "+" (มีมากกว่านี้ก็ได้) */
+function fieldArt() {
+    const disc = (x, y) => token(x, y - 4, 'y', 10, 5, 5);
+    return `<svg width="78" height="48" viewBox="0 6 65 40" aria-hidden="true" class="ic">`
+        + [[13, 34], [32.5, 26], [52, 34]].map(([x, y]) => hexCell(x, y, 13, 8)).join('')
+        + disc(32.5, 26) + disc(13, 34) + `<g opacity=".35">${disc(52, 34)}</g>`
+        + `<circle cx="52" cy="28" r="6.5" fill="#fffef9" stroke="${INK}" stroke-width="1.5"/><path d="M48.5 28h7M52 24.5v7" stroke="${INK}" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
+
+/** อาคารอยู่กลาง ล้อมด้วยโทเคนต่างสีตามจำนวนขั้นต่ำ (3 หรือ 4) วาดแบบเดียวกับภาพกลุ่มช่องอื่น ๆ */
+function buildingArt(min) {
+    const around = [[12.5, 22], [51.5, 22], [12.5, 38], [51.5, 38], [32, 14], [32, 46]];
+    const colors = min === 4 ? ['g', 'u', 'y', 's'] : ['g', 'u', '', '', '', 'y'];
+    const cells = [[32, 30, 'sr'], ...around.map(([x, y], i) => [x, y, colors[i] || ''])];
+    return cellsArt(cells).replace(/^<svg[^>]*>/, '<svg width="72" height="58" viewBox="-2 3 68 53" aria-hidden="true" class="ic">');
+}
+
 function levelTiles([mult, , , , link]) {
     return link.map(key => {
         const n = Number(key.slice(-1));
@@ -808,11 +811,23 @@ function renderTabs() {
     $('player-tabs-bar').innerHTML = tabs + add + del;
 }
 
+/** ประแจที่มุมการ์ด (กติกาเปลี่ยน) และบนกระดาน D มีช่องแห้ง = 0 ใต้ชื่อหมวด */
+function dryMarks() {
+    const corner = `<span class="sec-corner" aria-hidden="true">${ic('wrench', 13)}</span>`;
+    if (settings.board !== 'D') return corner; // ช่องแห้งมีเฉพาะกระดาน D
+    const label = lang === 'th' ? 'กติกาด้าน D: ช่องแห้งได้ 0 แต้ม' : 'Side D rule: dry spaces score 0';
+    const hex = `<svg width="18" height="20" viewBox="0 0 22 24" aria-hidden="true">`
+        + shape('M11 1l9.5 5.5v11L11 23l-9.5-5.5v-11z', '#cbbf9f')
+        + `<path d="M8 3l3 8-5 5M11 11l7 1M14 12l-1 8" fill="none" stroke="#7d6b4a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    return corner
+        + `<span class="sec-dry" role="img" aria-label="${label}" title="${label}">${hex}= 0</span>`;
+}
+
 /** หนึ่งแถวในใบจดคะแนน */
 function sectionHtml(sec) {
-    return `<section class="sec" data-sec="${sec.id}" style="--c:${sec.color}">
+    return `<section class="sec${sec.changed ? ' is-changed' : ''}" data-sec="${sec.id}" style="--c:${sec.color}">
         <span class="sec-title">${sec.title}</span>
-        <div class="sec-body">${sec.body}</div>
+        <div class="sec-body">${sec.body}</div>${sec.changed ? dryMarks() : ''}
         <span class="hex" role="img" aria-label="${sec.score} ${tr().ptsUnit}"><span>${sec.score}</span></span>
     </section>`;
 }

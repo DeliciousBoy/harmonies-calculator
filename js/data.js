@@ -137,7 +137,7 @@ const TEXT = {
     filterAll: ['ทั้งหมด', 'All'],
     filterEmpty: ['ไม่มีเกมในช่วงนี้', 'No games match this filter'],
     tabOverview: ['ภาพรวม', 'Overview'],
-        tileGames: ['เกมที่เล่น', 'Games'],
+    tileGames: ['เกมที่เล่น', 'Games'],
     tileBest: ['คะแนนสูงสุด', 'Best score'],
     tileAverage: ['คะแนนเฉลี่ย', 'Average score'],
     trendTitle: ['คะแนนแต่ละเกม', 'Score per game'],
@@ -162,7 +162,7 @@ const TEXT = {
     ratioDraw: ['เสมอ', 'Draw'],
     ratioLoss: ['แพ้', 'Loss'],
     stackTitle: ['คะแนนเฉลี่ยต่อเกม แยกหมวด', 'Average score by category'],
-            tableTitle: ['ค่าเฉลี่ย และ % ของคะแนนรวม', 'Average and share of total'],
+    tableTitle: ['ค่าเฉลี่ย และ % ของคะแนนรวม', 'Average and share of total'],
     mixedNote: ['ค่าเฉลี่ยภาคเสริมนับรวมเกมที่ไม่ได้ใช้ด้วย กรองเป็น "ใช้" เพื่อเทียบให้ตรง', 'Module averages include games without them. Filter to "On" to compare.'],
     sourceTitle: ['คะแนนมาจากไหน', 'Where the points came from'],
     radarShort: [{ animals: 'การ์ดสัตว์', spirit: 'วิญญาณ', sanctuaries: 'วิหาร', whispers: 'กระซิบ' }, { animals: 'Animals', spirit: 'Spirit', sanctuaries: 'Sanctuary', whispers: 'Whispers' }],
@@ -220,6 +220,7 @@ const I18N = Object.fromEntries(['th', 'en'].map((code, i) =>
 
 // ไอคอนจาก Lucide (https://lucide.dev, ISC License) เฉพาะที่ใช้
 const ICONS = {
+    wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
     'chart': '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
     'calendar': '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
     'sliders': '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
