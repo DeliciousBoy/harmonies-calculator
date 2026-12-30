@@ -1464,6 +1464,97 @@ footer .page {
     line-height: 1.2;
 }
 
+/* บทวิเคราะห์ */
+.person.is-on {
+    background: #cfe6a8;
+}
+
+.mini {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .8125rem;
+}
+
+.mini th,
+.mini td {
+    padding: .375rem .25rem;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    vertical-align: top;
+}
+
+.mini th:first-child {
+    text-align: left;
+}
+
+.mini thead th {
+    font-size: .6875rem;
+    color: var(--muted);
+}
+
+.mini small {
+    display: block;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.mini i,
+.gap-row span i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: .375rem;
+    border-radius: 50%;
+}
+
+.gap-row {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr 3rem;
+    align-items: center;
+    gap: .5rem;
+    font-size: .8125rem;
+}
+
+.gap-row>div {
+    position: relative;
+    height: 10px;
+    border-radius: 5px;
+    background: var(--cream);
+}
+
+.gap-row>div i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 5px;
+}
+
+.gap-row>div .up {
+    left: 50%;
+    background: var(--green);
+}
+
+.gap-row>div .down {
+    right: 50%;
+    background: #e82e46;
+}
+
+.gap-row b {
+    text-align: right;
+}
+
+.group-head {
+    padding-top: .5rem;
+    border-top: 1px solid var(--line);
+    font-weight: 700;
+}
+
+.score-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+}
+
 .person i {
     width: 10px;
     height: 10px;
@@ -1571,11 +1662,6 @@ footer .page {
     width: 2rem;
     text-align: right;
     font-weight: 800;
-}
-
-.radar {
-    max-width: 24rem;
-    margin: 0 auto;
 }
 
 .table-scroll {

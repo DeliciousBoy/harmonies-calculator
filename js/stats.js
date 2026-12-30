@@ -21,7 +21,9 @@ function cleanGame(g) {
     const players = g.players.slice(0, MAX_PLAYERS).map(p => ({
         name: String(p?.name || '?'), isWinner: !!p?.isWinner, total: int(p?.total), cubes: int(p?.cubes),
         spiritType: SPIRITS[p?.spiritType] || p?.spiritType === 'custom' ? p.spiritType : 'none',
-        base: ints(p?.base, CATS), ...ints(p, EXTRA_CATS)
+        base: ints(p?.base, CATS), ...ints(p, EXTRA_CATS),
+        // แต้มของการ์ดสัตว์แต่ละใบ เกมที่บันทึกไว้ก่อนหน้านี้ไม่มี
+        animalCards: (Array.isArray(p?.animalCards) ? p.animalCards : []).map(int).filter(Boolean)
     }));
     // เกมที่บันทึกไว้ก่อนมี settings: ดูจากว่ามีคะแนนในโมดูลนั้นหรือไม่
     const used = Object.fromEntries(MODULES.map(key => [key,
@@ -83,7 +85,7 @@ function saveGame() {
         at: old?.at || new Date().toISOString(),
         board: settings.board,
         settings,
-        players: entries.map((e, i) => ({ ...e, spiritType: players[i].spirit.type }))
+        players: entries.map((e, i) => ({ ...e, spiritType: players[i].spirit.type, animalCards: players[i].animals }))
     });
     stats.current = game.id;
     stats.games = [game, ...stats.games.filter(g => g.id !== game.id)].sort((a, b) => b.at.localeCompare(a.at));
@@ -285,12 +287,13 @@ function recordsHtml(people, keys, board) {
         const best = Math.max(...rows.map(r => catValue(r, key)));
         if (!(best > 0)) return '';
         const holders = rows.filter(r => catValue(r, key) === best);
-        const names = [...new Set(holders.map(r => r.name))].map(esc).join(', ');
-        // แถวเรียงจากเกมใหม่ไปเก่าในแต่ละคน จึงหาเกมแรกที่ทำได้จากวันที่
+        // ชื่อกับวันที่มาจากเกมแรกที่ทำได้ ครั้งอื่นบอกเป็นจำนวน
         const first = holders.reduce((a, b) => (Date.parse(b.game.at) < Date.parse(a.game.at) ? b : a));
+        const names = holders.filter(r => r.game === first.game).map(r => esc(r.name)).join(', ');
+        const more = holders.filter(r => r.game !== first.game).length;
         return `<button type="button" onclick="setStats('gameId','${first.game.id}')">
             <span><i style="background:${catColor(key)}"></i>${statCatName(key, board)}</span>
-            <b>${best}</b><span>${names} · ${gameDate(first.game.at)}</span></button>`;
+            <b>${best}</b><span>${names} · ${gameDate(first.game.at)}${more ? ` · ${fill(tr().recordMore, { n: more })}` : ''}</span></button>`;
     }).join('');
     return items && card(tr().recordsTitle, `<div class="records">${items}</div>`);
 }
@@ -340,25 +343,125 @@ function stackedBars(rows, keys, board) {
         + `<div class="legend">${keys.map(k => `<span><i style="background:${catColor(k)}"></i>${statCatName(k, board)}</span>`).join('')}</div>`;
 }
 
-/** เรดาร์: สัดส่วนของแต่ละหมวดต่อคะแนนรวมของคนนั้น เพื่อดูว่าเล่นสายไหน */
-function radarChart(people, keys, board) {
-    const share = (p, k) => (p.total ? p.average(k) / p.total : 0);
-    const max = Math.max(.1, ...people.flatMap(p => keys.map(k => share(p, k))));
-    const at = (i, r) => {
-        const angle = -Math.PI / 2 + i * 2 * Math.PI / keys.length;
-        return [168 + Math.cos(angle) * r, 145 + Math.sin(angle) * r].map(n => n.toFixed(1));
-    };
-    const polygon = radii => `M${radii.map((r, i) => at(i, r).join(' ')).join(' L')}Z`;
-    const web = [35, 70, 105].map(r => polygon(keys.map(() => r))).join('') + keys.map((_, i) => `M168 145L${at(i, 105).join(' ')}`).join('');
-    return `<svg viewBox="-30 0 396 290" width="100%" class="radar" role="img" aria-label="${esc(tr().radarTitle)}">
-        <path d="${web}" fill="none" stroke="#d6d2c6"/>
-        ${people.map(p => `<path d="${polygon(keys.map(k => share(p, k) / max * 105))}" fill="${p.style[0]}" fill-opacity=".08"
-            stroke="${p.style[0]}" stroke-width="2" stroke-dasharray="${p.style[1]}" stroke-linejoin="round"/>`).join('')}
-        ${keys.map((k, i) => {
-            const [x, y] = at(i, 122);
-            return `<text x="${x}" y="${Number(y) + 4}" font-size="11" font-weight="700" fill="#292520"
-                text-anchor="${Math.abs(x - 168) < 20 ? 'middle' : x > 168 ? 'start' : 'end'}">${tr().radarShort[k] || statCatName(k, board)}</text>`;
-        }).join('')}</svg>`;
+/* ===================== วิเคราะห์หลังเกม ===================== */
+
+const STYLE_GAP = 5; // ได้มากกว่าค่าเฉลี่ยของวงกี่แต้มจึงนับเป็น "สาย" นั้น
+
+const moduleOfCat = key => MODULES.find(m => MODULE_EXTRA[m] === key);
+const playedWith = (game, key) => !moduleOfCat(key) || game.settings[moduleOfCat(key)];
+
+/** ค่าเฉลี่ยของทุกคนในแต่ละหมวด นับเฉพาะเกมที่เปิดใช้หมวดนั้น */
+function groupAverages(games, keys) {
+    return Object.fromEntries(keys.map(k => [k,
+        avg(games.filter(g => playedWith(g, k)).flatMap(g => g.players.map(p => catValue(p, k))))]));
+}
+
+/** สายของเกมนั้น = หมวดที่ได้เกินค่าเฉลี่ยของวงมากที่สุด ไม่มีหมวดไหนเกินพอ = สมดุล (null) */
+function playStyle(player, game, base) {
+    const gaps = Object.keys(base).filter(k => playedWith(game, k))
+        .map(k => [k, catValue(player, k) - base[k]]).sort((a, b) => b[1] - a[1]);
+    return gaps[0]?.[1] >= STYLE_GAP ? gaps[0][0] : null;
+}
+
+const styleName = (key, board) => (key ? fill(tr().styleOf, { name: statCatName(key, board) }) : tr().styleBalanced);
+const styleDot = key => `<i style="background:${key ? catColor(key) : '#d6d2c6'}"></i>`;
+const winRate = rows => {
+    const played = rows.filter(r => r.result);
+    return played.length ? Math.round(played.filter(r => r.result === 'win').length / played.length * 100) + '%' : '–';
+};
+
+/** จัดกลุ่มแถวของผู้เล่นตาม keyOf แล้วเรียงกลุ่มที่คะแนนเฉลี่ยสูงสุดก่อน */
+function groupRows(rows, keyOf) {
+    const groups = new Map();
+    rows.forEach(r => {
+        const key = keyOf(r);
+        groups.set(key, [...(groups.get(key) || []), r]);
+    });
+    return [...groups].map(([key, list]) => ({ key, list, total: avg(list.map(r => r.total)) })).sort((a, b) => b.total - a.total);
+}
+
+const miniTable = (head, rows) => `<div class="table-scroll"><table class="mini">
+    <thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([first, ...rest]) => `<tr><th scope="row">${first}</th>${rest.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+</table></div>`;
+
+function playerHtml(person, games, keys, board) {
+    const t = tr();
+    const { rows } = person; // เรียงจากเกมใหม่ไปเก่า
+    const base = groupAverages(games, keys);
+    const totals = rows.map(r => r.total);
+    const recent = avg(totals.slice(0, 5));
+
+    const tiles = [
+        [t.tileGames, rows.length, fill(t.winRateSub, { p: winRate(rows) })],
+        [t.tileAverage, Math.round(person.total), fill(t.rangeSub, { low: Math.min(...totals), high: Math.max(...totals) })]
+    ];
+    if (rows.length > 5) tiles.push([t.formLabel, Math.round(recent), fill(t.formSub, { d: signed(recent - person.total) })]);
+
+    const styles = groupRows(rows, r => playStyle(r, r.game, base));
+    const few = list => (list.length < 3 ? `<small>${t.fewGames}</small>` : '');
+    const styleTable = miniTable([t.styleHead, t.tileGames, t.tileAverage, t.ratioWin], styles.map(({ key, list, total }) =>
+        [`${styleDot(key)}${styleName(key, board)}${few(list)}`, list.length, Math.round(total), winRate(list)]));
+
+    const spirits = groupRows(rows.filter(r => r.spiritType !== 'none'), r => r.spiritType);
+    const spiritTable = spirits.length && miniTable([t.spiritHead, t.tileGames, t.spiritPointsHead, t.tileAverage], spirits.map(({ key, list, total }) =>
+        [`${spiritName(key)}${few(list)}`, list.length, one(avg(list.map(r => r.spirit))), Math.round(total)]));
+
+    const withCards = rows.filter(r => r.animalCards.length);
+    const cards = withCards.flatMap(r => r.animalCards);
+    const cardText = cards.length ? `<p class="sec-note">${fill(t.cardsText,
+        { n: one(cards.length / withCards.length), pts: one(avg(cards)), games: withCards.length })}</p>` : '';
+
+    // จุดเด่น: ต่างจากค่าเฉลี่ยของวง
+    const gaps = keys.map(k => {
+        const own = rows.filter(r => playedWith(r.game, k));
+        return [k, own.length ? avg(own.map(r => catValue(r, k))) - base[k] : 0];
+    }).sort((a, b) => b[1] - a[1]);
+    const widest = Math.max(1, ...gaps.map(([, d]) => Math.abs(d)));
+    const gapBars = gaps.map(([k, d]) => `
+        <div class="gap-row"><span>${styleDot(k)}${statCatName(k, board)}</span>
+            <div aria-hidden="true"><i class="${d < 0 ? 'down' : 'up'}" style="width:${Math.abs(d) / widest * 50}%"></i></div>
+            <b>${signed(d)}</b></div>`).join('');
+
+    // เกมที่ชนะต่างจากเกมที่แพ้ตรงไหน (ต้องมีอย่างละ 2 เกม)
+    const won = rows.filter(r => r.result === 'win');
+    const lost = rows.filter(r => r.result === 'loss');
+    const winLoss = won.length >= 2 && lost.length >= 2 && miniTable([t.categoryHead, t.ratioWin, t.ratioLoss, t.diffHead],
+        keys.map(k => [k, ...[won, lost].map(list => avg(list.filter(r => playedWith(r.game, k)).map(r => catValue(r, k))))])
+            .sort((a, b) => Math.abs(b[1] - b[2]) - Math.abs(a[1] - a[2])).slice(0, 3)
+            .map(([k, w, l]) => [`${styleDot(k)}${statCatName(k, board)}`, one(w), one(l), signed(w - l)]));
+
+    // เจอกันกับแต่ละคน: เทียบคะแนนในเกมเดียวกัน
+    const rivals = new Map();
+    rows.forEach(r => r.game.players.forEach(p => {
+        const key = nameKey(p.name);
+        if (key === person.key) return;
+        const rival = rivals.get(key) || { name: p.name, win: 0, draw: 0, loss: 0, gap: [] };
+        rival[r.total > p.total ? 'win' : r.total < p.total ? 'loss' : 'draw']++;
+        rival.gap.push(r.total - p.total);
+        rivals.set(key, rival);
+    }));
+    const versus = rivals.size && miniTable([t.rivalHead, t.ratioWin, t.ratioDraw, t.ratioLoss, t.gapHead],
+        [...rivals.values()].map(v => [esc(v.name), v.win, v.draw, v.loss, signed(avg(v.gap))]));
+
+    return `
+        <div class="tiles">${tiles.map(([label, value, sub]) => `<div><span>${label}</span><b>${value}</b><span>${sub}</span></div>`).join('')}</div>
+        ${card(t.stylesTitle, styleTable + `<p class="sec-note">${fill(t.stylesNote, { n: STYLE_GAP })}</p>`)}
+        ${spiritTable ? card(t.spiritsTitle, spiritTable) : ''}
+        ${cardText ? card(t.animalsTitle, cardText) : ''}
+        ${card(t.gapTitle, gapBars)}
+        ${winLoss ? card(t.winLossTitle, winLoss) : ''}
+        ${versus ? card(t.versusTitle, versus) : ''}`;
+}
+
+/** เลือกคน แล้วดูบทวิเคราะห์ของคนนั้น ต่อด้วยภาพรวมทั้งวง */
+function analysisHtml(games, people, everyone, board) {
+    const person = people.find(p => p.key === statsView.player) || people[0];
+    const picker = `<div class="chip-row people">${people.map(p => `
+        <button type="button" data-f="player-${everyone.findIndex(x => x.key === p.key)}" aria-pressed="${p === person}"
+            onclick="setStats('player', allPeople()[${everyone.findIndex(x => x.key === p.key)}].key)"
+            class="art-card person ${p === person ? 'is-on' : ''}"><i style="background:${p.style[0]}"></i>${esc(p.name)}</button>`).join('')}</div>`;
+    return picker + playerHtml(person, games, usedCats(games), board) + `<h3 class="group-head">${tr().groupTitle}</h3>` + categoriesHtml(games, people, board);
 }
 
 function categoriesHtml(games, people, board) {
@@ -376,7 +479,6 @@ function categoriesHtml(games, people, board) {
 
     return recordsHtml(people, keys, board)
         + card(t.stackTitle, stackedBars(bars, keys, board))
-        + card(t.radarTitle, `<p class="sec-note">${t.radarNote}</p>${radarChart(people, keys, board)}`)
         + card(t.tableTitle, table + (mixed ? `<p class="sec-note">${t.mixedNote}</p>` : ''));
 }
 
@@ -391,7 +493,7 @@ function historyHtml(games) {
         <button type="button" onclick="setStats('gameId','${g.id}')" class="history-item art-card">
             <span class="card-head"><b>${gameDate(g.at, true)}</b><span class="sec-note">${settingTags(g)}</span></span>
             <span class="chip-row">${[...g.players].sort((a, b) => b.total - a.total || Number(b.isWinner) - Number(a.isWinner))
-                .map(p => `<span class="score-tag ${p.isWinner ? 'is-winner' : ''}">${esc(p.name)} <b>${p.total}</b></span>`).join('')}</span>
+                .map(p => `<span class="score-tag ${p.isWinner ? 'is-winner' : ''}">${p.isWinner ? ic('trophy', 13) : ''}${esc(p.name)} <b>${p.total}</b></span>`).join('')}</span>
         </button>`).join('');
 }
 
@@ -415,9 +517,17 @@ function detailHtml(game) {
             <tfoot><tr><th scope="row">${t.sheetTotal}</th>${game.players.map((p, i) => diffCell(p.total, usual[i], x => x.total)).join('')}</tr></tfoot>
         </table>`);
 
+    const base = groupAverages(stats.games.filter(g => g.board === game.board), keys);
+    const story = card(t.storyTitle, miniTable([t.playerHead, t.styleHead, t.spiritHead], game.players.map(p => {
+        const key = playStyle(p, game, base);
+        return [esc(p.name), `${styleDot(key)}${styleName(key, game.board)}`,
+            p.spiritType === 'none' ? '–' : `${spiritName(p.spiritType)} <small>${p.spirit} ${t.ptsUnit}</small>`];
+    })));
+
     return `
         <p class="sec-note">${settingTags(game)}</p>
         ${sheetHtml(game.players, game.board, keys)}
+        ${story}
         ${card(t.sourceTitle, stackedBars(bars, keys, game.board))}
         ${compare}
         <div class="actions">
@@ -450,19 +560,21 @@ function renderStats() {
 
     let body = `<p class="sec-note">${t.filterEmpty}</p>`;
     if (games.length && tab === 'history') body = historyHtml(games);
+    else if (games.length && tab === 'players') body = analysisHtml(games, present, everyone, board);
     else if (games.length && !shown.length) body = `<p class="sec-note">${t.noPeople}</p>`;
-    else if (games.length) body = tab === 'overview' ? overviewHtml(games, shown) : categoriesHtml(games, shown, board);
+    else if (games.length) body = overviewHtml(games, shown);
 
-    const people = tab === 'history' ? '' : `<div class="chip-row people">${present.map(p => `
+    const people = tab !== 'overview' ? '' : `<div class="chip-row people">${present.map(p => `
         <button type="button" onclick="togglePerson(${everyone.findIndex(x => x.key === p.key)})" aria-pressed="${!hidden.has(p.key)}"
             class="art-card person ${hidden.has(p.key) ? 'is-hidden' : ''}"><i style="background:${p.style[0]}"></i>${esc(p.name)}</button>`).join('')}</div>`;
 
     const focused = document.activeElement?.dataset?.f;
     const scrolled = $('stats-body').querySelector('.f-panel')?.scrollTop;
     $('stats-body').innerHTML = `
-        <div class="seg">${[['overview', t.tabOverview], ['cats', t.tabCategories], ['history', t.tabHistory]]
+        <div class="seg">${[['overview', t.tabOverview], ['players', t.tabAnalysis], ['history', t.tabHistory]]
             .map(([id, label]) => `<button type="button" onclick="setStats('tab','${id}')" aria-pressed="${tab === id}">${label}</button>`).join('')}</div>
         ${filterHtml(games.length)}${people}
+        ${boards.size > 1 && tab !== 'history' ? `<p class="sec-note">${t.mixedBoards}</p>` : ''}
         ${body}${tab === 'history' ? dataButtons : ''}`;
     const panel = $('stats-body').querySelector('.f-panel');
     if (panel && scrolled) panel.scrollTop = scrolled;
