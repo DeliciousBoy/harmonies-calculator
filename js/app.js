@@ -479,16 +479,11 @@ function chipHtml(picture, label, group, key, mult, v, extra = '') {
     </div>`;
 }
 
-/** ผังเหมือนบนการ์ด: อาคารตรงกลาง ล้อมด้วยโทเคนต่างสีอย่างน้อย need สี */
-function buildingGuide(need) {
-    const colors = ['#6ca622', '#0095e8', '#f7c600', '#9a9da1'];
-    const hex = (x, y, fill) => `<path d="M${x - 8} ${y - 12}h16l8 12-8 12h-16l-8-12z" fill="${fill}" stroke="#292520"/>`;
-    const around = [[40, 14], [62, 27], [62, 53], [40, 66], [18, 53], [18, 27]];
-    const text = lang === 'th' ? `ล้อมด้วย ${need} สีขึ้นไป (สีใดก็ได้)` : `${need}+ different colors around`;
-    return `<figure class="build-guide">
-        <svg viewBox="0 0 80 80" width="72" height="72" aria-hidden="true">${around.map(([x, y], i) => hex(x, y, i < need ? colors[i] : '#e7e2cf')).join('')}${hex(40, 40, '#e82e46')}</svg>
-        <figcaption>${text}</figcaption>
-    </figure>`;
+/** จุดเล็ก ๆ ใต้อาคาร: ต้องมีโทเคนรอบ ๆ กี่สี */
+function colorDots(need) {
+    const text = lang === 'th' ? `ต้องล้อมด้วย ${need} สีขึ้นไป` : `Needs ${need}+ colors around`;
+    const dots = ['#6ca622', '#0095e8', '#f7c600', '#9a9da1'].slice(0, need).map(c => `<i style="background:${c}"></i>`).join('');
+    return `<span class="color-dots" role="img" aria-label="${text}" title="${text}">${dots}</span>`;
 }
 
 const tile = (picture, label, group, key, mult) => chipHtml(picture, label, group, key, mult, current()[group][key]);
@@ -572,7 +567,7 @@ function terrainSections(totals) {
         mountains: () => levels('mountains', ['s', 'ss', 'sss']),
         fields: () => tile(spiritArt('y', 2), `${t.fieldGroupsLabel} (x${M.fields})`, 'counts', 'fieldGroups', M.fields),
         buildings: () => tile(towerArt('sr'), `${t.buildingsCountLabel} (x${M.buildings})`, 'counts', 'buildings', M.buildings)
-            .replace(/^/, '<div class="tiles-row">') + buildingGuide(M.buildings === 8 ? 4 : 3) + '</div>',
+            .replace(/<\/div>\s*$/, colorDots(M.buildings === 8 ? 4 : 3) + '</div>'),
         water: waterPicker
     };
     return CATS.map(key => {
