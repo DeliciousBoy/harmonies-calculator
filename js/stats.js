@@ -109,7 +109,7 @@ function startNewRecord() {
 const noFilters = () => ({ board: 'all', count: 'all', time: 'all', spiritsEnabled: 0, sanctuariesEnabled: 0, whispersEnabled: 0 });
 
 function openStats() {
-    statsView = { tab: 'overview', gameId: null, hidden: new Set(), filters: noFilters() };
+    statsView = { tab: 'overview', gameId: null, filtersOpen: false, hidden: new Set(), filters: noFilters() };
     renderStats();
     modal('stats-modal', true);
     $('stats-body').scrollTop = 0;
@@ -128,6 +128,11 @@ function setFilter(key, value) {
 
 function clearFilters() {
     statsView.filters = noFilters();
+    renderStats();
+}
+
+function toggleFilters(open = !statsView.filtersOpen) {
+    statsView.filtersOpen = open;
     renderStats();
 }
 
@@ -157,31 +162,67 @@ function filterGames() {
         && MODULES.every(key => !f[key] || g.settings[key] === (f[key] === 1)));
 }
 
-/** ตัวกรองเป็นดรอปดาวน์เรียงกัน: ยังไม่กรองแสดงชื่อหมวด กรองแล้วแสดงค่าที่เลือก */
+const MODULE_ICON = { spiritsEnabled: 'sparkles', sanctuariesEnabled: 'landmark', whispersEnabled: 'ear' };
+const MODULE_COLOR = { spiritsEnabled: '#8aa5b4', sanctuariesEnabled: '#0f969c', whispersEnabled: '#7e46c4' };
+
+/** ปุ่มตัวกรองเล็กๆ กับป้ายของที่เลือกไว้ กดปุ่มแล้วเปิดแผง (คอม: ป๊อปอัป, มือถือ: แผ่นจากด้านล่าง) */
 function filterHtml(shownCount) {
     const t = tr();
     const f = statsView.filters;
-    const dropdown = (key, options) => `
-        <select onchange="setFilter('${key}', isNaN(this.value) ? this.value : Number(this.value))"
-            aria-label="${esc(options[0][1])}" class="art-card pill ${f[key] === options[0][0] ? '' : 'is-on'}">
-            ${options.map(([value, label]) => `<option value="${value}" ${f[key] === value ? 'selected' : ''}>${label}</option>`).join('')}
-        </select>`;
-    const moduleDropdown = key => {
-        const name = t.radarShort[MODULE_EXTRA[key]];
-        return dropdown(key, [[0, name], [1, fill(t.moduleOn, { name })], [2, fill(t.moduleOff, { name })]]);
+    const open = statsView.filtersOpen;
+    const off = key => (MODULES.includes(key) ? 0 : 'all');
+    const arg = value => (typeof value === 'string' ? `'${value}'` : value);
+    const moduleName = key => t.radarShort[MODULE_EXTRA[key]];
+
+    const chosen = Object.keys(f).filter(key => f[key] !== off(key));
+    const chipLabel = {
+        board: () => t.boards[f.board],
+        count: () => withIcon('users', fill(t.playersCount, { n: f.count })),
+        time: () => withIcon('calendar', fill(t.filterDays, { n: f.time }))
     };
-    const active = Object.values(f).some(v => v !== 'all' && v !== 0);
+    const chips = chosen.map(key => `
+        <button type="button" class="f-chip" onclick="setFilter('${key}', ${arg(off(key))})">
+            ${chipLabel[key] ? chipLabel[key]() : withIcon(MODULE_ICON[key], fill(f[key] === 1 ? t.moduleOn : t.moduleOff, { name: moduleName(key) }))}${ic('x', 14)}
+        </button>`).join('');
+
+    // data-f ใช้คืนโฟกัสให้ปุ่มเดิมหลังวาดใหม่
+    const option = (key, value, label, name = '') => `
+        <button type="button" data-f="${key}-${value}" onclick="setFilter('${key}', ${arg(value)})"
+            aria-pressed="${f[key] === value}" ${name ? `aria-label="${esc(name)}" title="${esc(name)}"` : ''}>${label}</button>`;
+    const group = (icon, title, body) => `
+        <div class="f-group" role="group" aria-label="${esc(title)}">
+            <h4>${withIcon(icon, title)}</h4>${body}
+        </div>`;
+
+    const panel = !open ? '' : `
+        <button type="button" class="f-backdrop" onclick="toggleFilters(false)" aria-label="${esc(t.closeBtn)}"></button>
+        <div class="f-panel art-card">
+            ${group('settings', t.filterBoard, `<div class="f-boards">${BOARDS.map(side => `
+                <button type="button" data-f="board-${side}" onclick="setFilter('board', '${f.board === side ? 'all' : side}')"
+                    aria-pressed="${f.board === side}">${BOARD_ART[side]()}<span>${t.boards[side]}</span></button>`).join('')}</div>`)}
+            ${group('users', t.filterPlayers, `<div class="f-seg">${option('count', 'all', t.filterAll)}${[1, 2, 3, 4].map(n => option('count', n, n)).join('')}</div>`)}
+            ${group('calendar', t.filterTime, `<div class="f-seg">${option('time', 'all', t.filterAll)}${[30, 90].map(n => option('time', n, fill(t.filterDays, { n }))).join('')}</div>`)}
+            ${group('sparkles', t.filterModules, MODULES.map(key => `
+                <div class="f-module">
+                    <i style="background:${MODULE_COLOR[key]}">${ic(MODULE_ICON[key], 15)}</i><span>${moduleName(key)}</span>
+                    <div class="f-seg">${option(key, 0, t.filterAll)}
+                        ${option(key, 1, ic('check', 15), fill(t.moduleOn, { name: moduleName(key) }))}
+                        ${option(key, 2, ic('x', 15), fill(t.moduleOff, { name: moduleName(key) }))}</div>
+                </div>`).join(''))}
+            <div class="f-foot">
+                <button type="button" class="btn art-card" onclick="clearFilters()" ${chosen.length ? '' : 'disabled'}>${t.filterClear}</button>
+                <button type="button" class="btn btn-primary art-card" data-f="done" onclick="toggleFilters(false)">${fill(t.filterShow, { n: shownCount })}</button>
+            </div>
+        </div>`;
 
     return `
-        <div class="filters" role="group" aria-label="${esc(t.filterTitle)}">
-            ${dropdown('board', [['all', t.filterBoard], ...BOARDS.map(side => [side, t.boards[side]])])}
-            ${dropdown('count', [['all', t.filterPlayers], ...[1, 2, 3, 4].map(n => [n, fill(t.playersCount, { n })])])}
-            ${dropdown('time', [['all', t.filterTime], ...[30, 90].map(n => [n, fill(t.filterDays, { n })])])}
-            ${MODULES.map(moduleDropdown).join('')}
-        </div>
-        <div class="filter-status">
-            <span>${fill(t.filterResult, { n: shownCount, total: stats.games.length })}</span>
-            ${active ? `<button type="button" onclick="clearFilters()">${t.filterClear}</button>` : ''}
+        <div class="f-bar">
+            <button type="button" data-f="toggle" class="f-button art-card ${chosen.length ? 'is-on' : ''}" onclick="toggleFilters()" aria-expanded="${open}">
+                ${withIcon('sliders', t.filterTitle)}${chosen.length ? `<b>${chosen.length}</b>` : ''}
+            </button>
+            ${chips}
+            <span class="f-count">${fill(t.filterResult, { n: shownCount, total: stats.games.length })}</span>
+            ${panel}
         </div>`;
 }
 
@@ -381,12 +422,21 @@ function renderStats() {
         <button type="button" onclick="togglePerson(${everyone.findIndex(x => x.key === p.key)})" aria-pressed="${!hidden.has(p.key)}"
             class="art-card person ${hidden.has(p.key) ? 'is-hidden' : ''}"><i style="background:${p.style[0]}"></i>${esc(p.name)}</button>`).join('')}</div>`;
 
+    const focused = document.activeElement?.dataset?.f;
+    const scrolled = $('stats-body').querySelector('.f-panel')?.scrollTop;
     $('stats-body').innerHTML = `
         <div class="seg">${[['overview', t.tabOverview], ['cats', t.tabCategories], ['history', t.tabHistory]]
             .map(([id, label]) => `<button type="button" onclick="setStats('tab','${id}')" aria-pressed="${tab === id}">${label}</button>`).join('')}</div>
         ${filterHtml(games.length)}${people}
         ${body}${tab === 'history' ? dataButtons : ''}`;
+    const panel = $('stats-body').querySelector('.f-panel');
+    if (panel && scrolled) panel.scrollTop = scrolled;
+    if (focused) $('stats-body').querySelector(`[data-f="${focused}"]`)?.focus({ preventScroll: true });
 }
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && statsView?.filtersOpen) toggleFilters(false);
+});
 
 /* ===================== ลบ / แชร์ / ส่งออก / นำเข้า ===================== */
 

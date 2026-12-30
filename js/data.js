@@ -151,8 +151,8 @@ const TEXT = {
     tileMargin: ['ชนะกันเฉลี่ย', 'Average margin'],
     tileMarginSub: ['อันดับ 1 ห่างอันดับ 2', '1st ahead of 2nd'],
     tabHistory: ['ประวัติ', 'History'],
-    filterTitle: ['ตัวกรองการตั้งค่าเกม', 'Game setting filters'],
-    filterPlayers: ['ผู้เล่น', 'Players'],
+    filterTitle: ['ตัวกรอง', 'Filter'],
+    filterPlayers: ['จำนวนผู้เล่น', 'Players'],
     filterTime: ['ช่วงเวลา', 'Period'],
     filterDays: ['{n} วัน', '{n} days'],
     filterClear: ['ล้างตัวกรอง', 'Clear filters'],
@@ -174,6 +174,8 @@ const TEXT = {
     moduleOn: ['ใช้{name}', 'With {name}'],
     moduleOff: ['ไม่ใช้{name}', 'No {name}'],
     filterResult: ['{n} จาก {total} เกม', '{n} of {total} games'],
+    filterModules: ['ส่วนเสริม', 'Modules'],
+    filterShow: ['ดู {n} เกม', 'Show {n} games'],
     animalCardLimit: ['การ์ดสัตว์ในเกมมีทั้งหมด 42 ใบ', 'There are only 42 Animal cards in the game']
 };
 const I18N = Object.fromEntries(['th', 'en'].map((code, i) =>
@@ -182,6 +184,9 @@ const I18N = Object.fromEntries(['th', 'en'].map((code, i) =>
 // ไอคอนจาก Lucide (https://lucide.dev, ISC License) เฉพาะที่ใช้
 const ICONS = {
     'chart': '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    'calendar': '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+    'sliders': '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
+    'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
     'chevron-left': '<path d="m15 18-6-6 6-6"/>',
     'download': '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
     'upload': '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
