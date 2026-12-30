@@ -16,6 +16,7 @@ const CATS = Object.keys(TERRAIN);
 const LEVELS = { trees: ['trees1', 'trees2', 'trees3'], mountains: ['mountains1', 'mountains2', 'mountains3'] };
 const COUNT_KEYS = [...LEVELS.trees, ...LEVELS.mountains, 'fieldGroups', 'buildings', 'water'];
 const SPIRIT_KEYS = ['countA', 'countB']; // ตรงกับลำดับ fields ใน SPIRITS
+const SPIRIT_MANUAL = ['manualA', 'manualB']; // 1 = ผู้เล่นแก้เลขเอง ไม่ดึงจากหมวดหลัก
 
 let lang = 'th';
 let settings;
@@ -29,6 +30,7 @@ const tr = () => I18N[lang];
 const int = v => Math.max(0, parseInt(v, 10) || 0);
 const ints = (src, keys) => Object.fromEntries(keys.map(k => [k, int(src?.[k])]));
 const esc = str => String(str ?? '').replace(/[&"<>]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }[c]));
+const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 const modal = (id, show) => $(id).classList.toggle('hidden', !show);
 const findPlayer = id => players.find(p => p.id === id);
 const current = () => findPlayer(activeId) || players[0];
@@ -58,7 +60,7 @@ const showUndo = (msg, onClick) => showToast(msg, { label: tr().undoBtn, onClick
 
 /* ===================== ข้อมูลผู้เล่น / บันทึก / โหลด ===================== */
 
-const noSpirit = () => ({ type: 'none', countA: 0, countB: 0, customPoints: 0 });
+const noSpirit = () => ({ type: 'none', countA: 0, countB: 0, manualA: 0, manualB: 0, customPoints: 0 });
 
 /** ผู้เล่นจากข้อมูลที่บันทึกไว้ (ไม่ส่ง raw = ผู้เล่นใหม่) */
 function makePlayer(n, raw) {
@@ -70,7 +72,9 @@ function makePlayer(n, raw) {
         counts: ints(raw?.counts, COUNT_KEYS),
         // ข้อมูลรุ่นเก่าเก็บการ์ดเป็น { points }
         animals: (Array.isArray(raw?.animals) ? raw.animals : []).map(a => Math.min(int(a?.points ?? a), ANIMAL_MAX_POINTS)).filter(Boolean),
-        spirit: { ...ints(raw?.spirit, [...SPIRIT_KEYS, 'customPoints']), type: type === 'custom' || SPIRITS[type] ? type : 'none' },
+        // ข้อมูลเดิมที่กรอกเลขไว้แล้วถือว่าแก้เอง จะได้ไม่ถูกเขียนทับ
+        spirit: { ...ints(raw?.spirit, [...SPIRIT_KEYS, 'customPoints']),
+            ...Object.fromEntries(SPIRIT_MANUAL.map((key, i) => [key, int(raw?.spirit?.[key] ?? (int(raw?.spirit?.[SPIRIT_KEYS[i]]) ? 1 : 0))])), type: type === 'custom' || SPIRITS[type] ? type : 'none' },
         sanctuaries: ints(raw?.sanctuaries, ['spaces']),
         whispers: ints(raw?.whispers, ['solo', 'shared'])
     };
@@ -114,6 +118,14 @@ function terrainMults(board) {
     };
 }
 
+const linkedCount = (p, keys) => keys.reduce((s, key) => s + p.counts[key], 0);
+
+/** จำนวนที่ใช้คิดแต้มวิญญาณ: ดึงจากหมวดหลักถ้าดึงได้และยังไม่ได้แก้เอง */
+function spiritCount(p, i) {
+    const link = SPIRITS[p.spirit.type].fields[i][4];
+    return link && !p.spirit[SPIRIT_MANUAL[i]] ? linkedCount(p, link) : p.spirit[SPIRIT_KEYS[i]];
+}
+
 /** แม่น้ำ: 0–1 = 0 | 2–6 ตามตาราง | เกิน 6 ได้ +4 ต่อช่อง */
 const riverScore = len => len < 2 ? 0 : len <= 6 ? [2, 5, 8, 11, 15][len - 2] : 15 + (len - 6) * 4;
 
@@ -129,7 +141,7 @@ function calcTotals(p) {
         water: settings.board === 'B' ? c.water * 5 : riverScore(c.water)
     };
     const spirit = p.spirit.type === 'custom' ? p.spirit.customPoints
-        : (SPIRITS[p.spirit.type]?.fields || []).reduce((s, [mult], i) => s + p.spirit[SPIRIT_KEYS[i]] * mult, 0);
+        : (SPIRITS[p.spirit.type]?.fields || []).reduce((s, [mult], i) => s + spiritCount(p, i) * mult, 0);
     const animals = p.animals.reduce((s, n) => s + n, 0);
     const sanctuaries = settings.sanctuariesEnabled ? p.sanctuaries.spaces * 3 : 0;
     const whispers = settings.whispersEnabled ? p.whispers.solo * 2 + p.whispers.shared * 5 : 0;
@@ -191,8 +203,15 @@ function setValue(group, key, val, keepFocus) {
     const p = current();
     if (key === 'water') trackFrom = p.counts.water;
     p[group][key] = int(val);
+    if (group === 'spirit' && SPIRIT_KEYS.includes(key)) p.spirit[SPIRIT_MANUAL[SPIRIT_KEYS.indexOf(key)]] = 1;
     saveData();
     keepFocus ? renderPlayersKeepFocus() : renderPlayers();
+}
+
+function relinkSpirit(i) {
+    current().spirit[SPIRIT_MANUAL[i]] = 0;
+    saveData();
+    renderPlayers();
 }
 
 function setTiebreakerCubes(id, val) {
@@ -416,8 +435,7 @@ function ruleToggle(id, text) {
         ${open ? `<p class="rule-text">${text}</p>` : ''}`;
 }
 
-function stepper(group, key) {
-    const value = current()[group][key];
+function stepper(group, key, value = current()[group][key]) {
     const args = `'${group}','${key}'`;
     const btn = (delta, icon, cls) => `<button type="button" onclick="setValue(${args},${value + delta})" class="step-btn art-card ${cls}">${ic(icon, 20)}</button>`;
     return `<div class="stepper">
@@ -428,9 +446,9 @@ function stepper(group, key) {
 }
 
 /** แถวกรอกค่า: ภาพ + ชื่อ (+ แต้มที่ได้ เมื่อส่ง mult) + ปุ่มเพิ่มลด */
-function row(picture, label, group, key, mult) {
-    const pts = mult ? `<span>${current()[group][key] * mult} ${tr().ptsUnit}</span>` : '';
-    return `<div class="entry-row">${picture}<div class="entry-label">${label}${pts}</div>${stepper(group, key)}</div>`;
+function row(picture, label, group, key, mult, value = current()[group][key], extra = '') {
+    const pts = mult ? `<span>${value * mult} ${tr().ptsUnit}</span>` : '';
+    return `<div class="entry-row">${picture}<div class="entry-label">${label}${pts}${extra}</div>${stepper(group, key, value)}</div>`;
 }
 
 /* ===== แม่น้ำ / เกาะ: แตะช่องหกเหลี่ยมเพื่อนับ 1–6 ===== */
@@ -541,6 +559,16 @@ function animalSection(totals) {
 const spiritName = key => key === 'custom' ? tr().spiritCustom : SPIRITS[key].name[lang === 'th' ? 0 : 1];
 const fieldLabel = field => field[3][lang === 'th' ? 0 : 1];
 
+/** บอกว่าเลขมาจากหมวดไหน หรือให้กดกลับไปใช้ค่าจากหมวดหลักถ้าแก้เองไว้ */
+function linkNote(field, i) {
+    const link = field[4];
+    if (!link) return '';
+    const name = catName(SPIRITS[current().spirit.type].category);
+    return current().spirit[SPIRIT_MANUAL[i]]
+        ? `<button type="button" class="link-btn" onclick="relinkSpirit(${i})">${fill(tr().spiritUseLinked, { name, n: linkedCount(current(), link) })}</button>`
+        : `<span>${fill(tr().spiritLinked, { name })}</span>`;
+}
+
 function spiritSection(totals) {
     const t = tr();
     const { type } = current().spirit;
@@ -551,7 +579,8 @@ function spiritSection(totals) {
             <button type="button" ${open} class="art-card spirit-change">${t.changeLabel}</button></div>`;
         body += type === 'custom'
             ? row('', t.spiritCustomPointsLabel, 'spirit', 'customPoints')
-            : SPIRITS[type].fields.map((f, i) => row(spiritArt(f[1], f[2]), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0])).join('');
+            : SPIRITS[type].fields.map((f, i) =>
+                row(spiritArt(f[1], f[2]), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
     }
     return { id: 'spirit', title: t.spiritTitle, color: '#8aa5b4', icon: 'sparkles', score: totals.spirit, body };
 }
@@ -666,8 +695,7 @@ function renderHeader() {
 function renderTabs() {
     const t = tr();
     const tabs = players.map((p, i) => `<button type="button" onclick="selectPlayer('${p.id}')" aria-pressed="${p === current()}"
-        class="tab art-card ${p === current() ? 'is-on' : ''}">${esc(displayName(p, i))}${hasScoreData(p)
-            ? `<span class="tab-done" role="img" aria-label="${esc(t.filledLabel)}">${ic('check', 14)}</span>` : ''}</button>`).join('');
+        class="tab art-card ${p === current() ? 'is-on' : ''}">${esc(displayName(p, i))}</button>`).join('');
     const add = players.length < MAX_PLAYERS
         ? `<button type="button" onclick="addPlayer()" class="tab art-card is-dashed">${esc(t.addPlayerBtn)}</button>` : '';
     $('player-tabs-bar').innerHTML = tabs + add;

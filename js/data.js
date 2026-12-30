@@ -1,6 +1,7 @@
 // data.js — ข้อมูลคงที่: วิญญาณสัตว์, ข้อความ TH/EN และไอคอน
 
-// วิญญาณธรรมชาติ: fields = [ตัวคูณ, สีโทเคนจากล่างขึ้นบน, จำนวนช่อง, [ชื่อ TH, EN]]
+// วิญญาณธรรมชาติ: fields = [ตัวคูณ, สีโทเคนจากล่างขึ้นบน, จำนวนช่อง, [ชื่อ TH, EN], ช่องในหมวดหลักที่ดึงจำนวนมารวมได้]
+// ช่องที่ไม่มีตัวสุดท้าย (กลุ่มติดกัน / จำนวนน้ำทั้งหมด) หมวดหลักไม่ได้เก็บข้อมูลไว้ ต้องกรอกเอง
 const SPIRITS = {
     turtle: {
         category: 'water', name: ['เต่า', 'Turtle'],
@@ -12,19 +13,19 @@ const SPIRITS = {
     },
     mountain_goat: {
         category: 'mountains', name: ['แพะภูเขา', 'Mountain Goat'],
-        fields: [[4, 'ss', 1, ['ภูเขาสูง 2-3 ชั้น (x4)', '2- or 3-Level Mountains (x4)']]]
+        fields: [[4, 'ss', 1, ['ภูเขาสูง 2-3 ชั้น (x4)', '2- or 3-Level Mountains (x4)'], ['mountains2', 'mountains3']]]
     },
     marmot: {
         category: 'mountains', name: ['มาร์มอต', 'Marmot'],
-        fields: [[3, 's', 1, ['ภูเขา 1-2 ชั้น (x3)', '1-2 Level Mountains (x3)']], [1, 'sss', 1, ['ภูเขา 3 ชั้น (x1)', '3-Level Mountains (x1)']]]
+        fields: [[3, 's', 1, ['ภูเขา 1-2 ชั้น (x3)', '1-2 Level Mountains (x3)'], ['mountains1', 'mountains2']], [1, 'sss', 1, ['ภูเขา 3 ชั้น (x1)', '3-Level Mountains (x1)'], ['mountains3']]]
     },
     deer: {
         category: 'trees', name: ['กวาง', 'Deer'],
-        fields: [[4, 'bg', 1, ['ต้นไม้สูง 2-3 ชั้น (x4)', '2- or 3-Level Trees (x4)']]]
+        fields: [[4, 'bg', 1, ['ต้นไม้สูง 2-3 ชั้น (x4)', '2- or 3-Level Trees (x4)'], ['trees2', 'trees3']]]
     },
     owl: {
         category: 'trees', name: ['นกฮูก', 'Owl'],
-        fields: [[3, 'g', 1, ['ต้นไม้ 1-2 ชั้น (x3)', '1-2 Level Trees (x3)']], [1, 'bbg', 1, ['ต้นไม้ 3 ชั้น (x1)', '3-Level Trees (x1)']]]
+        fields: [[3, 'g', 1, ['ต้นไม้ 1-2 ชั้น (x3)', '1-2 Level Trees (x3)'], ['trees1', 'trees2']], [1, 'bbg', 1, ['ต้นไม้ 3 ชั้น (x1)', '3-Level Trees (x1)'], ['trees3']]]
     },
     cat: {
         category: 'buildings', name: ['แมว', 'Cat'],
@@ -117,7 +118,6 @@ const TEXT = {
     boardConfirmDesc: ['คะแนนของผู้เล่นทุกคนจะถูกรีเซ็ต ชื่อผู้เล่นยังอยู่', 'All players\' scores will be reset. Names are kept.'],
     boardConfirmBtn: ['เปลี่ยนและรีเซ็ต', 'Switch and reset'],
     ruleLabel: ['วิธีนับ', 'How to count'],
-    filledLabel: ['กรอกแล้ว', 'filled in'],
     sanctuaryRule: ['จำนวนช่องข้างเคียงที่โทเค็นบนสุดตรงกับสีของ Sanctuary ที่สร้างเสร็จ (x3 แต้ม)', 'Adjacent spaces whose top token matches a Completed Sanctuary\'s colors (x3 pts)'],
     boardTags: [{ A: 'แม่น้ำ', B: 'เกาะ', C: 'อาคาร 8', D: 'ช่องแห้ง' }, { A: 'River', B: 'Islands', C: 'Building 8', D: 'Dry space' }],
     boardShort: [{ A: 'นับแม่น้ำสายยาวสุดสายเดียว', B: 'นับจำนวนเกาะ เกาะละ 5 แต้ม', C: 'อาคารได้ 8 แต้ม ต้องมี 4 สีล้อมรอบ', D: 'ต้นไม้และทุ่งหญ้าบนช่องแห้งไม่ได้แต้ม' }, { A: 'Only your longest river scores', B: 'Count islands, 5 pts each', C: 'Buildings score 8 but need 4 colors', D: 'Trees and fields on dry spaces score nothing' }],
@@ -176,6 +176,11 @@ const TEXT = {
     filterResult: ['{n} จาก {total} เกม', '{n} of {total} games'],
     filterModules: ['ส่วนเสริม', 'Modules'],
     filterShow: ['ดู {n} เกม', 'Show {n} games'],
+    spiritLinked: ['ดึงจากหมวด{name}', 'From {name}'],
+    spiritUseLinked: ['ใช้ค่าจากหมวด{name} ({n})', 'Use {name} count ({n})'],
+    trendRecent: ['คะแนน 10 เกมล่าสุด', 'Last 10 games'],
+    trendOpen: ['ดูเกมนี้', 'View game'],
+    recordsTitle: ['สถิติสูงสุดรายหมวด', 'Category records'],
     animalCardLimit: ['การ์ดสัตว์ในเกมมีทั้งหมด 42 ใบ', 'There are only 42 Animal cards in the game']
 };
 const I18N = Object.fromEntries(['th', 'en'].map((code, i) =>

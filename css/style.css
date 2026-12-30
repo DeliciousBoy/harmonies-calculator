@@ -382,12 +382,6 @@ footer .page {
     font-weight: 700;
 }
 
-.tab-done {
-    display: inline-flex;
-    margin-left: .375rem;
-    vertical-align: -2px;
-}
-
 .name-row {
     display: flex;
     gap: .5rem;
@@ -1398,6 +1392,76 @@ footer .page {
     display: block;
     max-width: 28rem;
     margin-inline: auto;
+}
+
+/* เกมที่แตะในกราฟเส้น */
+.hit {
+    cursor: pointer;
+    outline: none;
+}
+
+.hit:focus-visible {
+    stroke: var(--ink);
+}
+
+.link-btn {
+    min-height: 28px;
+    font-size: .75rem;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+}
+
+.pick-scores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .875rem;
+    font-size: .8125rem;
+}
+
+.pick-scores span {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+}
+
+.pick-scores i,
+.records i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+/* สถิติสูงสุดรายหมวด */
+.records {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+    gap: .375rem;
+}
+
+.records button {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    padding: .5rem .625rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    text-align: left;
+}
+
+.records span {
+    font-size: .6875rem;
+    color: var(--muted);
+}
+
+.records i {
+    margin-right: .375rem;
+}
+
+.records b {
+    font-size: 1.25rem;
+    line-height: 1.2;
 }
 
 .person i {

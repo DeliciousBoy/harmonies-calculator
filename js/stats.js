@@ -49,7 +49,6 @@ const avg = list => (list.length ? list.reduce((s, n) => s + n, 0) / list.length
 const one = n => String(Math.round(n * 10) / 10);
 const signed = n => (Math.round(n * 10) > 0 ? '+' : '') + one(n);
 const sum = list => list.reduce((s, n) => s + n, 0);
-const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 const catValue = (p, key) => (key in p.base ? p.base[key] : p[key]);
 const catColor = key => TERRAIN[key]?.color || EXTRA_COLORS[key];
 const gameDate = (at, withTime) => new Date(at).toLocaleString(lang === 'th' ? 'th-TH' : 'en-GB',
@@ -242,23 +241,58 @@ function peopleStats(games, people) {
     }).filter(person => person.rows.length);
 }
 
+/** กราฟ 10 เกมล่าสุด แตะตรงเกมไหนก็ได้เพื่อดูคะแนนของเกมนั้น */
 function lineChart(games, people) {
-    const ordered = [...games].reverse();
-    const totals = people.flatMap(p => p.rows.map(r => r.total));
+    const t = tr();
+    const recent = games.slice(0, 10);
+    const ordered = [...recent].reverse();
+    const series = people.map(p => ({ ...p, rows: p.rows.filter(r => recent.includes(r.game)) })).filter(p => p.rows.length);
+    const picked = recent.find(g => g.id === statsView.pick) || recent[0];
+    const totals = series.flatMap(p => p.rows.map(r => r.total));
     const low = Math.floor(Math.min(...totals) / 10) * 10;
     const high = Math.max(low + 20, Math.ceil(Math.max(...totals) / 10) * 10);
-    const x = g => (ordered.length === 1 ? 178 : 34 + ordered.indexOf(g) * 288 / (ordered.length - 1)).toFixed(1);
+    const step = ordered.length === 1 ? 288 : 288 / (ordered.length - 1);
+    const x = g => (ordered.length === 1 ? 178 : 34 + ordered.indexOf(g) * step);
     const y = total => (140 - (total - low) / (high - low) * 130).toFixed(1);
     const label = (tx, ty, text, anchor = 'start') => `<text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="10" fill="#5f594f">${text}</text>`;
-    const lines = people.map(({ rows, style: [color, dash] }) => {
-        const points = [...rows].reverse().map(r => `${x(r.game)} ${y(r.total)}`);
+    const lines = series.map(({ rows, style: [color, dash] }) => {
+        const points = [...rows].reverse().map(r => `${x(r.game).toFixed(1)} ${y(r.total)}`);
         return `<path d="M${points.join(' L')}" fill="none" stroke="${color}" stroke-width="2.5" stroke-dasharray="${dash}" stroke-linejoin="round"/>
             <path d="${points.map(p => `M${p} h0`).join(' ')}" stroke="${color}" stroke-width="7" stroke-linecap="round"/>`;
     }).join('');
-    return `<svg class="trend" viewBox="0 0 330 170" width="100%" role="img" aria-label="${esc(tr().trendTitle)}">
+    const hits = ordered.map(g => `<rect class="hit" x="${(x(g) - step / 2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="150" fill="transparent"
+        tabindex="0" role="button" data-f="pick-${g.id}" aria-pressed="${g === picked}" aria-label="${esc(gameDate(g.at, true))}"
+        onclick="setStats('pick','${g.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setStats('pick','${g.id}')}"/>`).join('');
+    const scores = series.flatMap(p => p.rows.filter(r => r.game === picked).map(r => ({ ...r, color: p.style[0] })))
+        .sort((a, b) => b.total - a.total);
+
+    return `<svg class="trend" viewBox="0 0 330 170" width="100%" role="group" aria-label="${esc(t.trendTitle)}">
         <path d="M30 10H326M30 75H326M30 140H326" stroke="#d6d2c6"/>
+        <path d="M${x(picked).toFixed(1)} 8V142" stroke="#292520" stroke-dasharray="3 3"/>
         ${label(0, 14, high)}${label(0, 79, (high + low) / 2)}${label(0, 144, low)}
-        ${label(30, 164, gameDate(ordered[0].at))}${label(326, 164, gameDate(games[0].at), 'end')}${lines}</svg>`;
+        ${label(30, 164, gameDate(ordered[0].at))}${label(326, 164, gameDate(recent[0].at), 'end')}${lines}${hits}</svg>
+        <div class="pick" aria-live="polite">
+            <div class="card-head"><b>${gameDate(picked.at, true)}</b>
+                <button type="button" class="link-btn" onclick="setStats('gameId','${picked.id}')">${t.trendOpen}</button></div>
+            <div class="pick-scores">${scores.map(r => `<span><i style="background:${r.color}"></i>${esc(r.name)} <b>${r.total}</b></span>`).join('')}</div>
+        </div>`;
+}
+
+/** คะแนนสูงสุดของแต่ละหมวด พร้อมคนที่ทำได้ (เสมอกันแสดงทุกชื่อ) กดเพื่อเปิดเกมนั้น */
+function recordsHtml(people, keys, board) {
+    const rows = people.flatMap(p => p.rows);
+    const items = keys.map(key => {
+        const best = Math.max(...rows.map(r => catValue(r, key)));
+        if (!(best > 0)) return '';
+        const holders = rows.filter(r => catValue(r, key) === best);
+        const names = [...new Set(holders.map(r => r.name))].map(esc).join(', ');
+        // แถวเรียงจากเกมใหม่ไปเก่าในแต่ละคน จึงหาเกมแรกที่ทำได้จากวันที่
+        const first = holders.reduce((a, b) => (Date.parse(b.game.at) < Date.parse(a.game.at) ? b : a));
+        return `<button type="button" onclick="setStats('gameId','${first.game.id}')">
+            <span><i style="background:${catColor(key)}"></i>${statCatName(key, board)}</span>
+            <b>${best}</b><span>${names} · ${gameDate(first.game.at)}</span></button>`;
+    }).join('');
+    return items && card(tr().recordsTitle, `<div class="records">${items}</div>`);
 }
 
 function overviewHtml(games, people) {
@@ -289,7 +323,7 @@ function overviewHtml(games, people) {
 
     return `
         <div class="tiles">${tiles.map(([label, value, sub]) => `<div><span>${label}</span><b>${value}</b><span>${sub}</span></div>`).join('')}</div>
-        ${card(t.trendTitle, lineChart(games, people))}
+        ${card(games.length > 10 ? t.trendRecent : t.trendTitle, lineChart(games, people))}
         ${ratios ? card(t.ratioTitle, ratios + `<div class="legend">${[['win', t.ratioWin], ['draw', t.ratioDraw], ['loss', t.ratioLoss]]
             .map(([key, label]) => `<span><i class="is-${key}"></i>${label}</span>`).join('')}</div>`) : ''}`;
 }
@@ -340,7 +374,8 @@ function categoriesHtml(games, people, board) {
     </table></div>`;
     const mixed = MODULES.some(key => keys.includes(MODULE_EXTRA[key]) && games.some(g => !g.settings[key]));
 
-    return card(t.stackTitle, stackedBars(bars, keys, board))
+    return recordsHtml(people, keys, board)
+        + card(t.stackTitle, stackedBars(bars, keys, board))
         + card(t.radarTitle, `<p class="sec-note">${t.radarNote}</p>${radarChart(people, keys, board)}`)
         + card(t.tableTitle, table + (mixed ? `<p class="sec-note">${t.mixedNote}</p>` : ''));
 }
