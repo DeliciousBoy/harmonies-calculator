@@ -49,7 +49,8 @@
     </footer>
 
     <!-- ตั้งค่า: จอแคบเป็นแผ่นจากด้านล่าง หัวและปุ่มอยู่กับที่ เลื่อนเฉพาะเนื้อหา -->
-    <div id="settings-modal" onclick="if(event.target===this) modal('settings-modal', false)" class="overlay hidden">
+    <div id="settings-modal" onclick="if(event.target===this) modal('settings-modal', false)"
+        class="overlay bottom-sheet hidden">
         <div class="modal-card">
             <div class="modal-head">
                 <h2 data-t="settingsModalTitle"></h2>
@@ -108,13 +109,15 @@
     <div id="stats-modal" class="overlay hidden">
         <div class="modal-card">
             <div class="picker-head">
-                <button type="button" onclick="setStats('gameId', null)" id="stats-back" class="art-card step-btn"></button>
+                <button type="button" onclick="setStats('gameId', null)" id="stats-back"
+                    class="art-card step-btn"></button>
                 <h2 id="stats-title"></h2>
                 <button type="button" onclick="modal('stats-modal', false)" id="stats-close"
                     class="art-card step-btn"></button>
             </div>
             <div id="stats-body" class="modal-body"></div>
-            <input type="file" id="import-file" accept=".json,application/json" onchange="importGames(this)" class="hidden">
+            <input type="file" id="import-file" accept=".json,application/json" onchange="importGames(this)"
+                class="hidden">
         </div>
     </div>
 

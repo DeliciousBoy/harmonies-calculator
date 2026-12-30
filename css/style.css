@@ -750,27 +750,27 @@ footer .page {
     }
 }
 
-/* ตั้งค่า */
-#settings-modal {
+/* แผ่นจากด้านล่าง: ตั้งค่า เลือกวิญญาณ แตะแต้มการ์ด */
+.bottom-sheet {
     align-items: flex-end;
     padding: 1rem 0 0;
 }
 
-#settings-modal .modal-card {
+.bottom-sheet .modal-card {
     max-height: 100%;
     border-radius: 20px 20px 0 0;
 }
 
-#settings-modal .modal-head {
+.bottom-sheet .modal-head {
     padding: 1rem;
     text-shadow: none;
 }
 
-#settings-modal .modal-head h2 {
+.bottom-sheet .modal-head h2 {
     font-size: 1.25rem;
 }
 
-#settings-modal .modal-head p {
+.bottom-sheet .modal-head p {
     font-size: .8125rem;
     line-height: 1.25rem;
     color: var(--muted);
@@ -790,7 +790,7 @@ footer .page {
     overscroll-behavior: contain;
 }
 
-#settings-modal .modal-body {
+.bottom-sheet .modal-body {
     padding: .75rem 1rem;
 }
 
@@ -798,14 +798,14 @@ footer .page {
     flex: none;
 }
 
-#settings-modal .modal-foot {
+.bottom-sheet .modal-foot {
     flex-direction: row;
     gap: .625rem;
     padding: .75rem 1rem max(1.5rem, env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
 }
 
-#settings-modal .modal-foot .btn {
+.bottom-sheet .modal-foot .btn {
     min-height: 48px;
 }
 
@@ -816,21 +816,21 @@ footer .page {
     white-space: nowrap;
 }
 
-#settings-modal #settings-btn-close-bottom {
+.bottom-sheet .modal-foot .btn-primary {
     flex: 1;
 }
 
 @media (min-width: 640px) {
-    #settings-modal {
+    .bottom-sheet {
         align-items: center;
         padding: 1rem;
     }
 
-    #settings-modal .modal-card {
+    .bottom-sheet .modal-card {
         border-radius: 1rem;
     }
 
-    #settings-modal .modal-foot {
+    .bottom-sheet .modal-foot {
         padding-bottom: 1rem;
     }
 }
@@ -1918,14 +1918,6 @@ details.sum-card[open]>summary::after {
 }
 
 /* หน้าต่างเลือกวิญญาณ */
-#spirit-picker {
-    padding: .75rem;
-}
-
-#spirit-picker .modal-card {
-    max-height: 100%;
-}
-
 .picker-head {
     display: flex;
     align-items: center;
@@ -1937,15 +1929,6 @@ details.sum-card[open]>summary::after {
 .picker-head h2 {
     font-weight: 800;
     font-size: 1.125rem;
-}
-
-.picker-body {
-    display: flex;
-    flex-direction: column;
-    gap: .375rem;
-    min-height: 0;
-    overflow-y: auto;
-    padding: .75rem;
 }
 
 .spirit-row {
@@ -2310,7 +2293,6 @@ main.page {
     min-height: 44px;
     flex-wrap: nowrap;
     overflow-x: auto;
-    margin-bottom: .625rem;
 }
 
 .pad-sheet .card-chip {

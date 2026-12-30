@@ -589,10 +589,13 @@ function animalSection(totals) {
         <button type="button" onclick="removeAnimal(${i})" aria-label="${esc(t.removeBtn)} ${pts} ${t.ptsUnit}"
             class="card-chip art-card">${pts}<span aria-hidden="true">${ic('x', 12)}</span></button>`).join('');
     const add = `<button type="button" onclick="toggleAnimalPad()" aria-label="${t.addAnimalBtn}" class="card-chip art-card is-dashed">${ic('plus', 16)}</button>`;
-    const sheet = animalPadOpen ? `<div class="overlay pad-sheet" onclick="if(event.target===this) toggleAnimalPad()">
+    const sheet = animalPadOpen ? `<div class="overlay bottom-sheet pad-sheet" onclick="if(event.target===this) toggleAnimalPad()">
         <div class="modal-card">
-            <div class="modal-head"><h2>${t.tapCardValue}</h2></div>
-            <div class="modal-body"><div class="chip-row">${chips}</div><div class="pad-grid">${keys}</div></div>
+            <div class="modal-head"><h2>${t.animalsTitle}</h2><p>${esc(displayName(current(), players.indexOf(current())))}</p></div>
+            <div class="modal-body settings-body">
+                <div class="panel"><span class="panel-title">${t.animalsTitle} (${animals.length})</span><div class="chip-row">${chips}</div></div>
+                <div class="panel"><span class="panel-title">${t.tapCardValue}</span><div class="pad-grid">${keys}</div></div>
+            </div>
             <div class="modal-foot"><button type="button" onclick="toggleAnimalPad()" class="btn press btn-primary">${t.doneLabel}</button></div>
         </div></div>` : '';
     const body = `<div class="chip-row">${chips}${add}</div>${sheet}`;
@@ -718,19 +721,23 @@ function openSpiritPicker() {
     closeSpiritPicker();
     const box = document.createElement('div');
     box.id = 'spirit-picker';
-    box.className = 'overlay';
+    box.className = 'overlay bottom-sheet';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
     box.onclick = e => { if (e.target === box) closeSpiritPicker(); };
     box.innerHTML = `
     <div class="modal-card">
-        <div class="picker-head">
+        <div class="modal-head">
             <h2>${t.chooseSpiritLabel}</h2>
-            <button type="button" onclick="closeSpiritPicker()" aria-label="${esc(t.closeBtn)}" class="art-card step-btn">${ic('x', 20)}</button>
+            <p>${esc(displayName(current(), players.indexOf(current())))}</p>
         </div>
-        <div class="picker-body">${rows}
+        <div class="modal-body settings-body">
+            <div class="panel">${rows}</div>
             <button type="button" onclick="chooseSpirit('custom')" aria-pressed="${type === 'custom'}"
                 class="next-btn is-dashed ${type === 'custom' ? 'is-on' : ''}">${t.spiritCustom}</button>
+        </div>
+        <div class="modal-foot">
+            <button type="button" onclick="closeSpiritPicker()" class="btn press btn-primary">${t.closeBtn}</button>
         </div>
     </div>`;
     document.body.appendChild(box);
