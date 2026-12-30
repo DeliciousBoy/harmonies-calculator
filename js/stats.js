@@ -4,29 +4,34 @@ const STATS_KEY = 'harmonies_games_v1';
 const EXTRA_CATS = ['animals', 'spirit', 'sanctuaries', 'whispers'];
 const EXTRA_COLORS = { animals: '#f29f1d', spirit: '#c5d4dc', sanctuaries: '#0f969c', whispers: '#7e46c4' };
 const EXTRA_LABELS = { animals: 'animalsTitle', spirit: 'spiritTitle', sanctuaries: 'sanctuariesTitle', whispers: 'whispersTitle' };
-const MIN_GAMES = 3; // ต่ำกว่านี้ยังไม่สรุปแนวทาง
+const MODULES = ['spiritsEnabled', 'sanctuariesEnabled', 'whispersEnabled'];
+const MODULE_EXTRA = { spiritsEnabled: 'spirit', sanctuariesEnabled: 'sanctuaries', whispersEnabled: 'whispers' };
+// สีและลายเส้นประจำคน (ลายเส้นช่วยแยกเมื่อดูสีไม่ออก)
+const PLAYER_STYLES = [['#292520', ''], ['#c2410c', '8 4'], ['#1d4ed8', '2 5'], ['#be185d', '10 4 2 4'],
+    ['#0f766e', '14 4'], ['#7c3aed', '4 3'], ['#a16207', '1 6'], ['#4b5563', '12 3 3 3']];
 
 // current = เกมที่บันทึกแล้วของกระดานตอนนี้ กดบันทึกซ้ำจะอัปเดตรายการเดิม
-let stats = { me: '', current: null, games: [] };
-let statsView = { tab: 'overview', filter: 'all', gameId: null };
-let draftNote = '';
+let stats = { current: null, games: [] };
+let statsView;
 
 /** รับเฉพาะรูปแบบที่ถูกต้อง ใช้ทั้งตอนโหลดและตอนนำเข้าไฟล์ */
 function cleanGame(g) {
     if (!/^[\w-]+$/.test(g?.id) || !BOARDS.includes(g.board) || isNaN(Date.parse(g.at))) return null;
     if (!Array.isArray(g.players) || !g.players.length) return null;
-    return {
-        id: g.id, at: g.at, board: g.board, note: String(g.note || ''),
-        players: g.players.slice(0, MAX_PLAYERS).map(p => ({
-            name: String(p?.name || '?'), isWinner: !!p?.isWinner, total: int(p?.total),
-            base: ints(p?.base, CATS), ...ints(p, EXTRA_CATS)
-        }))
-    };
+    const players = g.players.slice(0, MAX_PLAYERS).map(p => ({
+        name: String(p?.name || '?'), isWinner: !!p?.isWinner, total: int(p?.total), cubes: int(p?.cubes),
+        spiritType: SPIRITS[p?.spiritType] || p?.spiritType === 'custom' ? p.spiritType : 'none',
+        base: ints(p?.base, CATS), ...ints(p, EXTRA_CATS)
+    }));
+    // เกมที่บันทึกไว้ก่อนมี settings: ดูจากว่ามีคะแนนในโมดูลนั้นหรือไม่
+    const used = Object.fromEntries(MODULES.map(key => [key,
+        g.settings ? !!g.settings[key] : players.some(p => p[MODULE_EXTRA[key]] > 0)]));
+    return { id: g.id, at: g.at, board: g.board, settings: used, players };
 }
 
 try {
     const raw = JSON.parse(localStorage.getItem(STATS_KEY));
-    if (raw) stats = { me: String(raw.me || ''), current: raw.current || null, games: (raw.games || []).map(cleanGame).filter(Boolean) };
+    if (raw) stats = { current: raw.current || null, games: (raw.games || []).map(cleanGame).filter(Boolean) };
 } catch (e) { /* ข้อมูลเสีย: เริ่มจากว่าง */ }
 
 function persistStats() {
@@ -43,6 +48,7 @@ const nameKey = name => name.trim().toLowerCase();
 const avg = list => (list.length ? list.reduce((s, n) => s + n, 0) / list.length : 0);
 const one = n => String(Math.round(n * 10) / 10);
 const signed = n => (Math.round(n * 10) > 0 ? '+' : '') + one(n);
+const sum = list => list.reduce((s, n) => s + n, 0);
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 const catValue = (p, key) => (key in p.base ? p.base[key] : p[key]);
 const catColor = key => TERRAIN[key]?.color || EXTRA_COLORS[key];
@@ -56,27 +62,12 @@ function statCatName(key, board) {
     return board === 'B' ? names.islands : board ? names.river : `${names.river} / ${names.islands}`;
 }
 
-const chip = (label, on, action, cls = '') =>
-    `<button type="button" onclick="${action}" aria-pressed="${on}" class="tab art-card ${on ? 'is-on' : ''} ${cls}">${label}</button>`;
+const card = (title, body) => `<div class="sum-card"><h3 class="sum-title">${title}</h3>${body}</div>`;
+const usedCats = list => [...CATS, ...EXTRA_CATS.filter(key => list.some(g => g.players.some(p => p[key] > 0)))];
 
 /* ===================== บันทึกผลจากหน้าสรุป ===================== */
 
-/** "ฉัน" = ชื่อที่เคยเลือกไว้ ถ้าไม่อยู่ในเกมนี้ใช้คนแรก */
-const meIn = list => list.find(p => nameKey(p.name) === nameKey(stats.me)) || list[0];
 const savedGame = () => stats.games.find(g => g.id === stats.current);
-
-function saveBoxHtml(entries) {
-    const t = tr();
-    const me = meIn(entries);
-    const note = draftNote || savedGame()?.note || '';
-    return `
-        <div class="sum-card">
-            <h3 class="sum-title">${t.whoAmI}</h3>
-            <div class="chip-row">${entries.map((e, i) => chip(esc(e.name), e === me, `pickMe(${i})`)).join('')}</div>
-            <input type="text" value="${esc(note)}" placeholder="${esc(t.notePlaceholder)}" aria-label="${esc(t.noteLabel)}"
-                oninput="draftNote = this.value" class="art-card name-input note-input" />
-        </div>`;
-}
 
 function updateSaveButton(entries) {
     const btn = $('btn-save-game');
@@ -84,12 +75,7 @@ function updateSaveButton(entries) {
     btn.innerHTML = withIcon('check', savedGame() ? tr().updateGameBtn : tr().saveGameBtn);
 }
 
-function pickMe(index) {
-    stats.me = summaryEntries()[index].name;
-    persistStats();
-    showSummaryModal();
-}
-
+/** บันทึกคะแนนพร้อมการตั้งค่าของเกมนี้ */
 function saveGame() {
     const entries = summaryEntries();
     const old = savedGame();
@@ -97,10 +83,9 @@ function saveGame() {
         id: old?.id || `game_${Date.now()}`,
         at: old?.at || new Date().toISOString(),
         board: settings.board,
-        note: (draftNote || old?.note || '').trim(),
-        players: entries
+        settings,
+        players: entries.map((e, i) => ({ ...e, spiritType: players[i].spirit.type }))
     });
-    stats.me = meIn(entries).name;
     stats.current = game.id;
     stats.games = [game, ...stats.games.filter(g => g.id !== game.id)].sort((a, b) => b.at.localeCompare(a.at));
     if (!persistStats()) return;
@@ -116,165 +101,248 @@ function newGame() {
 /** เรียกตอนรีเซ็ตคะแนน: เกมถัดไปเป็นรายการใหม่ */
 function startNewRecord() {
     stats.current = null;
-    draftNote = '';
     persistStats();
 }
 
 /* ===================== หน้าสถิติ ===================== */
 
+const noFilters = () => ({ board: 'all', count: 'all', time: 'all', spiritsEnabled: 0, sanctuariesEnabled: 0, whispersEnabled: 0 });
+
 function openStats() {
-    statsView = { tab: 'overview', filter: 'all', gameId: null };
+    statsView = { tab: 'overview', gameId: null, hidden: new Set(), filters: noFilters() };
     renderStats();
     modal('stats-modal', true);
+    $('stats-body').scrollTop = 0;
 }
 
 function setStats(key, value) {
     statsView[key] = value;
     renderStats();
-    if (key === 'gameId') $('stats-body').scrollTop = 0;
+    if (key === 'gameId' || key === 'tab') $('stats-body').scrollTop = 0;
 }
 
-function setStatsMe(name) {
-    stats.me = name;
-    persistStats();
+function setFilter(key, value) {
+    statsView.filters[key] = value;
     renderStats();
 }
 
-/** เกมที่ฉันร่วมเล่น พร้อมอันดับ (ใหม่สุดก่อน) */
-function myGames(me) {
-    return stats.games.flatMap(g => {
-        const mine = g.players.find(p => nameKey(p.name) === nameKey(me));
-        if (!mine) return [];
-        const above = g.players.filter(p => p !== mine && (p.total > mine.total || (p.total === mine.total && p.isWinner)));
-        const winner = g.players.find(p => p.isWinner) || g.players.reduce((a, b) => (b.total > a.total ? b : a));
-        return [{ ...g, mine, winner, rank: mine.isWinner ? 1 : above.length + 1, multi: g.players.length > 1 }];
-    });
+function clearFilters() {
+    statsView.filters = noFilters();
+    renderStats();
 }
 
-const usedCats = list => [...CATS, ...EXTRA_CATS.filter(key => list.some(g => g.players.some(p => p[key] > 0)))];
-
-function card(title, body, right = '') {
-    return `<div class="sum-card"><div class="card-head"><h3 class="sum-title">${title}</h3>${right}</div>${body}</div>`;
+function togglePerson(index) {
+    const key = allPeople()[index].key;
+    statsView.hidden.delete(key) || statsView.hidden.add(key);
+    renderStats();
 }
 
-function overviewHtml(list, board) {
-    const t = tr();
-    const multi = list.filter(g => g.multi);
-    const wins = multi.filter(g => g.mine.isWinner);
-    const lost = multi.filter(g => !g.mine.isWinner);
-    const scores = list.map(g => g.mine.total);
-    const tiles = [
-        [list.length, t.tileGames],
-        [multi.length ? Math.round(wins.length / multi.length * 100) + '%' : '–', t.tileWinRate],
-        [Math.max(...scores), t.tileBest],
-        [Math.round(avg(scores)), t.tileAverage]
-    ];
-
-    let tip = [t.tipNeedMore, fill(t.tipNeedMoreWhy, { n: MIN_GAMES - multi.length })];
-    if (multi.length >= MIN_GAMES) {
-        const weak = usedCats(multi)
-            .map(key => ({ key, mine: avg(multi.map(g => catValue(g.mine, key))), win: avg(multi.map(g => catValue(g.winner, key))) }))
-            .sort((a, b) => (b.win - b.mine) - (a.win - a.mine))[0];
-        const values = { cat: statCatName(weak.key, board), mine: one(weak.mine), win: one(weak.win), gap: one(weak.win - weak.mine), n: multi.length };
-        tip = weak.win > weak.mine ? [fill(t.tipImprove, values), fill(t.tipImproveWhy, values)] : [t.tipKeep, fill(t.tipKeepWhy, values)];
-    }
-
-    const facts = [];
-    if (wins.length && lost.length) {
-        const edge = usedCats(multi)
-            .map(key => ({ key, d: avg(wins.map(g => catValue(g.mine, key))) - avg(lost.map(g => catValue(g.mine, key))) }))
-            .sort((a, b) => b.d - a.d)[0];
-        if (edge.d > 0) facts.push([fill(t.factEdge, { cat: statCatName(edge.key, board), d: one(edge.d) }), fill(t.factEdgeSub, { w: wins.length, l: lost.length })]);
-    }
-    BOARDS.forEach(side => {
-        const all = list.filter(g => g.board === side);
-        if (!all.length) return;
-        const played = all.filter(g => g.multi);
-        facts.push([fill(t.factBoard, { board: t.boards[side], w: played.filter(g => g.mine.isWinner).length, n: played.length }),
-            fill(t.factBoardSub, { a: one(avg(all.map(g => g.mine.total))) })]);
-    });
-    if (list.length >= 6) {
-        const now = avg(scores.slice(0, 3));
-        const before = avg(scores.slice(3, 6));
-        facts.push([fill(t.factForm, { a: one(now) }), fill(now >= before ? t.factFormUp : t.factFormDown, { d: one(Math.abs(now - before)) })]);
-    }
-
-    const low = Math.min(...scores);
-    const range = Math.max(1, Math.max(...scores) - low);
-    const points = [...scores].reverse()
-        .map((s, i) => `${Math.round(6 + i * 318 / Math.max(1, scores.length - 1))},${Math.round(62 - (s - low) / range * 54)}`).join(' ');
-
-    return `
-        <div class="tiles">${tiles.map(([value, label]) => `<div><b>${value}</b><span>${label}</span></div>`).join('')}</div>
-        <div class="tip"><span>${t.tipLabel}</span><b>${tip[0]}</b><p>${tip[1]}</p></div>
-        ${facts.length ? card(t.factsTitle, facts.map(([head, sub]) => `<div class="fact"><b>${head}</b><span>${sub}</span></div>`).join('')) : ''}
-        ${scores.length > 1 ? card(t.trendTitle, `<svg viewBox="0 0 330 70" width="100%" role="img" aria-label="${esc(t.trendTitle)}">
-            <polyline points="${points}" fill="none" stroke="#6ca622" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
-        `<span class="sec-note">${low} – ${Math.max(...scores)}</span>`) : ''}
-        ${card(t.recentTitle, '<div>' + list.map(g => `
-            <button type="button" onclick="setStats('gameId','${g.id}')" class="list-row">
-                <span>${gameDate(g.at)} · ${t.boards[g.board]}</span>
-                <span class="sec-note">${!g.multi ? t.soloLabel : `${g.rank === 1 ? t.winnerBadge : fill(t.rankLabel, { n: g.rank })} · ${fill(t.playerCount, { n: g.players.length })}`}</span>
-                <b>${g.mine.total}</b>
-            </button>`).join('') + '</div>')}`;
-}
-
-function categoriesHtml(list, board) {
-    const t = tr();
-    const multi = list.filter(g => g.multi);
-    if (!multi.length) return card(t.vsWinnerTitle, `<p class="sec-note">${t.needOpponents}</p>`);
-    const cats = usedCats(multi).map(key => ({ key, mine: avg(multi.map(g => catValue(g.mine, key))), win: avg(multi.map(g => catValue(g.winner, key))) }));
-    const max = Math.max(1, ...cats.flatMap(c => [c.mine, c.win]));
-    const percent = n => Math.round(n / max * 96);
-    return card(t.vsWinnerTitle, `<p class="sec-note">${t.vsWinnerNote}</p>` + cats.map(c => `
-        <div>
-            <div class="card-head"><b>${statCatName(c.key, board)}</b><span>${one(c.mine)} / ${one(c.win)}</span></div>
-            <div class="meter"><i style="width:${percent(c.mine)}%;background:${catColor(c.key)}"></i><em style="left:${percent(c.win)}%"></em></div>
-        </div>`).join(''));
-}
-
-function friendsHtml(list, me, board) {
-    const t = tr();
-    const friends = new Map(); // ชื่อ -> คู่คะแนนของฉันกับเพื่อนในแต่ละเกม
-    list.forEach(g => g.players.forEach(p => {
+/** ทุกคนที่เคยเล่น เรียงตามจำนวนเกม แต่ละคนมีสีประจำตัวคงที่ */
+function allPeople() {
+    const people = new Map();
+    [...stats.games].reverse().forEach(g => g.players.forEach(p => {
         const key = nameKey(p.name);
-        if (key === nameKey(me)) return;
-        if (!friends.has(key)) friends.set(key, { name: p.name, pairs: [] });
-        friends.get(key).pairs.push([g.mine, p]);
+        if (!people.has(key)) people.set(key, { key, name: p.name, games: 0, style: PLAYER_STYLES[people.size % PLAYER_STYLES.length] });
+        people.get(key).games++;
     }));
-    if (!friends.size) return card(t.tabFriends, `<p class="sec-note">${t.needOpponents}</p>`);
-    return [...friends.values()].sort((a, b) => b.pairs.length - a.pairs.length).map(({ name, pairs }) => {
-        const ahead = ([a, b]) => a.total - b.total || Number(a.isWinner) - Number(b.isWinner);
-        const win = pairs.filter(x => ahead(x) > 0).length;
-        const loss = pairs.filter(x => ahead(x) < 0).length;
-        const diff = avg(pairs.map(([a, b]) => a.total - b.total));
-        const gap = usedCats(list).map(key => ({ key, d: avg(pairs.map(([a, b]) => catValue(b, key) - catValue(a, key))) })).sort((a, b) => b.d - a.d)[0];
-        const tip = pairs.length < MIN_GAMES ? fill(t.friendFew, { n: MIN_GAMES })
-            : gap.d > 0 ? fill(t.friendStrong, { name: esc(name), cat: statCatName(gap.key, board), d: one(gap.d) }) : t.friendNone;
-        return card(esc(name), `
-            <p class="sec-note">${fill(diff >= 0 ? t.friendAhead : t.friendBehind, { n: pairs.length, d: one(Math.abs(diff)) })}</p>
-            <p class="fact">${tip}</p>`, `<b class="record">${win} - ${loss}</b>`);
-    }).join('');
+    return [...people.values()].sort((a, b) => b.games - a.games);
 }
 
-function detailHtml(game, list) {
+function filterGames() {
+    const f = statsView.filters;
+    const since = Date.now() - f.time * 24 * 60 * 60 * 1000;
+    return stats.games.filter(g => (f.board === 'all' || g.board === f.board)
+        && (f.count === 'all' || g.players.length === f.count)
+        && (f.time === 'all' || Date.parse(g.at) >= since)
+        && MODULES.every(key => !f[key] || g.settings[key] === (f[key] === 1)));
+}
+
+/** ตัวกรองเป็นดรอปดาวน์เรียงกัน: ยังไม่กรองแสดงชื่อหมวด กรองแล้วแสดงค่าที่เลือก */
+function filterHtml(shownCount) {
     const t = tr();
-    const mine = list.find(g => g.id === game.id);
-    const others = list.filter(g => g.id !== game.id);
-    let compare = '';
-    if (mine && others.length) {
-        const diff = mine.mine.total - avg(others.map(g => g.mine.total));
-        compare = card(t.compareTitle, `<p class="sec-note">${fill(t.compareNote, { total: mine.mine.total, d: signed(diff), n: others.length })}</p>`
-            + '<div>' + usedCats([mine]).map(key => {
-                const usual = avg(others.map(g => catValue(g.mine, key)));
-                const d = catValue(mine.mine, key) - usual;
-                return `<div class="list-row"><span>${statCatName(key, game.board)}</span>
-                    <span class="sec-note">${t.usualLabel} ${one(usual)}</span><b class="${d < -0.05 ? 'down' : 'up'}">${signed(d)}</b></div>`;
-            }).join('') + '</div>');
-    }
+    const f = statsView.filters;
+    const dropdown = (key, options) => `
+        <select onchange="setFilter('${key}', isNaN(this.value) ? this.value : Number(this.value))"
+            aria-label="${esc(options[0][1])}" class="art-card pill ${f[key] === options[0][0] ? '' : 'is-on'}">
+            ${options.map(([value, label]) => `<option value="${value}" ${f[key] === value ? 'selected' : ''}>${label}</option>`).join('')}
+        </select>`;
+    const moduleDropdown = key => {
+        const name = t.radarShort[MODULE_EXTRA[key]];
+        return dropdown(key, [[0, name], [1, fill(t.moduleOn, { name })], [2, fill(t.moduleOff, { name })]]);
+    };
+    const active = Object.values(f).some(v => v !== 'all' && v !== 0);
+
     return `
-        ${game.note ? `<p class="sec-note">${esc(game.note)}</p>` : ''}
-        ${sheetHtml(game.players, game.board, usedCats([game]))}
+        <div class="filters" role="group" aria-label="${esc(t.filterTitle)}">
+            ${dropdown('board', [['all', t.filterBoard], ...BOARDS.map(side => [side, t.boards[side]])])}
+            ${dropdown('count', [['all', t.filterPlayers], ...[1, 2, 3, 4].map(n => [n, fill(t.playersCount, { n })])])}
+            ${dropdown('time', [['all', t.filterTime], ...[30, 90].map(n => [n, fill(t.filterDays, { n })])])}
+            ${MODULES.map(moduleDropdown).join('')}
+        </div>
+        <div class="filter-status">
+            <span>${fill(t.filterResult, { n: shownCount, total: stats.games.length })}</span>
+            ${active ? `<button type="button" onclick="clearFilters()">${t.filterClear}</button>` : ''}
+        </div>`;
+}
+
+/** ผลของแต่ละคนจากเกมที่ผ่านตัวกรอง */
+function peopleStats(games, people) {
+    return people.map(person => {
+        const rows = games.flatMap(g => g.players
+            .filter(p => nameKey(p.name) === person.key)
+            .map(p => {
+                const winners = g.players.filter(x => x.isWinner).length;
+                // เล่นคนเดียวไม่นับแพ้ชนะ, ชนะร่วมกัน = เสมอ
+                const result = g.players.length < 2 ? null : !p.isWinner ? 'loss' : winners > 1 ? 'draw' : 'win';
+                return { ...p, game: g, result };
+            }));
+        const average = key => avg(rows.map(r => catValue(r, key)));
+        return { ...person, rows, average, total: avg(rows.map(r => r.total)) };
+    }).filter(person => person.rows.length);
+}
+
+function lineChart(games, people) {
+    const ordered = [...games].reverse();
+    const totals = people.flatMap(p => p.rows.map(r => r.total));
+    const low = Math.floor(Math.min(...totals) / 10) * 10;
+    const high = Math.max(low + 20, Math.ceil(Math.max(...totals) / 10) * 10);
+    const x = g => (ordered.length === 1 ? 178 : 34 + ordered.indexOf(g) * 288 / (ordered.length - 1)).toFixed(1);
+    const y = total => (140 - (total - low) / (high - low) * 130).toFixed(1);
+    const label = (tx, ty, text, anchor = 'start') => `<text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="10" fill="#5f594f">${text}</text>`;
+    const lines = people.map(({ rows, style: [color, dash] }) => {
+        const points = [...rows].reverse().map(r => `${x(r.game)} ${y(r.total)}`);
+        return `<path d="M${points.join(' L')}" fill="none" stroke="${color}" stroke-width="2.5" stroke-dasharray="${dash}" stroke-linejoin="round"/>
+            <path d="${points.map(p => `M${p} h0`).join(' ')}" stroke="${color}" stroke-width="7" stroke-linecap="round"/>`;
+    }).join('');
+    return `<svg class="trend" viewBox="0 0 330 170" width="100%" role="img" aria-label="${esc(tr().trendTitle)}">
+        <path d="M30 10H326M30 75H326M30 140H326" stroke="#d6d2c6"/>
+        ${label(0, 14, high)}${label(0, 79, (high + low) / 2)}${label(0, 144, low)}
+        ${label(30, 164, gameDate(ordered[0].at))}${label(326, 164, gameDate(games[0].at), 'end')}${lines}</svg>`;
+}
+
+function overviewHtml(games, people) {
+    const t = tr();
+    const rows = people.flatMap(p => p.rows);
+    const best = rows.reduce((a, b) => (b.total > a.total ? b : a));
+    const margins = games.filter(g => g.players.length > 1).map(g => {
+        const [first, second] = g.players.map(p => p.total).sort((a, b) => b - a);
+        return first - second;
+    });
+    const tiles = [
+        [t.tileGames, games.length, gameDate(games[0].at)],
+        [t.tileBest, best.total, `${esc(best.name)} · ${gameDate(best.game.at)}`],
+        [t.tileAverage, Math.round(avg(rows.map(r => r.total))), t.tileAverageSub],
+        [t.tileMargin, margins.length ? one(avg(margins)) : '–', t.tileMarginSub]
+    ];
+    const ratios = people.map(person => {
+        const played = person.rows.filter(r => r.result);
+        if (!played.length) return '';
+        const count = Object.fromEntries(['win', 'draw', 'loss'].map(key => [key, played.filter(r => r.result === key).length]));
+        const text = fill(t.ratioText, { ...count, p: Math.round(count.win / played.length * 100) });
+        return `<div>
+            <div class="card-head"><b>${esc(person.name)}</b><span>${text}</span></div>
+            <div class="ratio" aria-hidden="true">${Object.entries(count).map(([key, n]) =>
+                `<i class="is-${key}" style="width:${n / played.length * 100}%"></i>`).join('')}</div>
+        </div>`;
+    }).join('');
+
+    return `
+        <div class="tiles">${tiles.map(([label, value, sub]) => `<div><span>${label}</span><b>${value}</b><span>${sub}</span></div>`).join('')}</div>
+        ${card(t.trendTitle, lineChart(games, people))}
+        ${ratios ? card(t.ratioTitle, ratios + `<div class="legend">${[['win', t.ratioWin], ['draw', t.ratioDraw], ['loss', t.ratioLoss]]
+            .map(([key, label]) => `<span><i class="is-${key}"></i>${label}</span>`).join('')}</div>`) : ''}`;
+}
+
+/** แถบคะแนนซ้อนแยกหมวด: [{ name, values: {หมวด: แต้ม}, total }] */
+function stackedBars(rows, keys, board) {
+    const max = Math.max(1, ...rows.map(r => sum(keys.map(k => r.values[k]))));
+    return rows.map(r => `
+        <div class="stack-row">
+            <b>${esc(r.name)}</b>
+            <div aria-hidden="true">${keys.map(k => `<i style="width:${r.values[k] / max * 100}%;background:${catColor(k)}"></i>`).join('')}</div>
+            <span>${r.total}</span>
+        </div>`).join('')
+        + `<div class="legend">${keys.map(k => `<span><i style="background:${catColor(k)}"></i>${statCatName(k, board)}</span>`).join('')}</div>`;
+}
+
+/** เรดาร์: สัดส่วนของแต่ละหมวดต่อคะแนนรวมของคนนั้น เพื่อดูว่าเล่นสายไหน */
+function radarChart(people, keys, board) {
+    const share = (p, k) => (p.total ? p.average(k) / p.total : 0);
+    const max = Math.max(.1, ...people.flatMap(p => keys.map(k => share(p, k))));
+    const at = (i, r) => {
+        const angle = -Math.PI / 2 + i * 2 * Math.PI / keys.length;
+        return [168 + Math.cos(angle) * r, 145 + Math.sin(angle) * r].map(n => n.toFixed(1));
+    };
+    const polygon = radii => `M${radii.map((r, i) => at(i, r).join(' ')).join(' L')}Z`;
+    const web = [35, 70, 105].map(r => polygon(keys.map(() => r))).join('') + keys.map((_, i) => `M168 145L${at(i, 105).join(' ')}`).join('');
+    return `<svg viewBox="-30 0 396 290" width="100%" class="radar" role="img" aria-label="${esc(tr().radarTitle)}">
+        <path d="${web}" fill="none" stroke="#d6d2c6"/>
+        ${people.map(p => `<path d="${polygon(keys.map(k => share(p, k) / max * 105))}" fill="${p.style[0]}" fill-opacity=".08"
+            stroke="${p.style[0]}" stroke-width="2" stroke-dasharray="${p.style[1]}" stroke-linejoin="round"/>`).join('')}
+        ${keys.map((k, i) => {
+            const [x, y] = at(i, 122);
+            return `<text x="${x}" y="${Number(y) + 4}" font-size="11" font-weight="700" fill="#292520"
+                text-anchor="${Math.abs(x - 168) < 20 ? 'middle' : x > 168 ? 'start' : 'end'}">${tr().radarShort[k] || statCatName(k, board)}</text>`;
+        }).join('')}</svg>`;
+}
+
+function categoriesHtml(games, people, board) {
+    const t = tr();
+    const keys = usedCats(games);
+    const bars = people.map(p => ({ name: p.name, values: Object.fromEntries(keys.map(k => [k, p.average(k)])), total: Math.round(p.total) }));
+    const percent = (p, k) => (p.total ? Math.round(p.average(k) / p.total * 100) : 0) + '%';
+    const table = `<div class="table-scroll"><table class="sheet avg-table">
+        <thead><tr><td></td>${people.map(p => `<th scope="col" style="color:${p.style[0]}"><span class="sheet-name">${esc(p.name)}</span></th>`).join('')}</tr></thead>
+        <tbody>${keys.map(k => `<tr><th scope="row"><i style="background:${catColor(k)}"></i>${statCatName(k, board)}</th>${people.map(p =>
+            `<td>${one(p.average(k))}<small>${percent(p, k)}</small></td>`).join('')}</tr>`).join('')}</tbody>
+        <tfoot><tr><th scope="row">${t.sheetTotal}</th>${people.map(p => `<td>${one(p.total)}</td>`).join('')}</tr></tfoot>
+    </table></div>`;
+    const mixed = MODULES.some(key => keys.includes(MODULE_EXTRA[key]) && games.some(g => !g.settings[key]));
+
+    return card(t.stackTitle, stackedBars(bars, keys, board))
+        + card(t.radarTitle, `<p class="sec-note">${t.radarNote}</p>${radarChart(people, keys, board)}`)
+        + card(t.tableTitle, table + (mixed ? `<p class="sec-note">${t.mixedNote}</p>` : ''));
+}
+
+function settingTags(game) {
+    const t = tr();
+    const names = { spiritsEnabled: t.spiritTitle, sanctuariesEnabled: t.sanctuariesTitle, whispersEnabled: t.whispersTitle };
+    return [t.boards[game.board], ...MODULES.filter(key => game.settings[key]).map(key => names[key])].join(' · ');
+}
+
+function historyHtml(games) {
+    return games.map(g => `
+        <button type="button" onclick="setStats('gameId','${g.id}')" class="history-item art-card">
+            <span class="card-head"><b>${gameDate(g.at, true)}</b><span class="sec-note">${settingTags(g)}</span></span>
+            <span class="chip-row">${[...g.players].sort((a, b) => b.total - a.total || Number(b.isWinner) - Number(a.isWinner))
+                .map(p => `<span class="score-tag ${p.isWinner ? 'is-winner' : ''}">${esc(p.name)} <b>${p.total}</b></span>`).join('')}</span>
+        </button>`).join('');
+}
+
+function detailHtml(game) {
+    const t = tr();
+    const keys = usedCats([game]);
+    const bars = game.players.map(p => ({ name: p.name, values: Object.fromEntries(keys.map(k => [k, catValue(p, k)])), total: p.total }));
+    // เทียบกับค่าเฉลี่ยเกมอื่นของคนเดียวกัน
+    const usual = game.players.map(p => stats.games.filter(g => g.id !== game.id)
+        .flatMap(g => g.players.filter(x => nameKey(x.name) === nameKey(p.name))));
+    const diffCell = (value, others, read) => {
+        if (!others.length) return '<td>–</td>';
+        const d = value - avg(others.map(read));
+        return `<td class="${d > .05 ? 'up' : d < -.05 ? 'down' : ''}">${signed(d)}</td>`;
+    };
+    const compare = !usual.some(list => list.length) ? '' : card(t.compareTitle, `
+        <table class="sheet">
+            <thead><tr><td></td>${game.players.map(p => `<th scope="col"><span class="sheet-name">${esc(p.name)}</span></th>`).join('')}</tr></thead>
+            <tbody>${keys.map(k => `<tr><th scope="row"><i style="background:${catColor(k)}"></i>${statCatName(k, game.board)}</th>${game.players.map((p, i) =>
+                diffCell(catValue(p, k), usual[i], x => catValue(x, k))).join('')}</tr>`).join('')}</tbody>
+            <tfoot><tr><th scope="row">${t.sheetTotal}</th>${game.players.map((p, i) => diffCell(p.total, usual[i], x => x.total)).join('')}</tr></tfoot>
+        </table>`);
+
+    return `
+        <p class="sec-note">${settingTags(game)}</p>
+        ${sheetHtml(game.players, game.board, keys)}
+        ${card(t.sourceTitle, stackedBars(bars, keys, game.board))}
         ${compare}
         <div class="actions">
             <button type="button" onclick="deleteGame('${game.id}')" class="btn art-card btn-remove">${t.deleteGameBtn}</button>
@@ -284,43 +352,40 @@ function detailHtml(game, list) {
 
 function renderStats() {
     const t = tr();
-    const names = [...new Map(stats.games.flatMap(g => g.players.map(p => [nameKey(p.name), p.name]))).values()];
-    const me = names.find(n => nameKey(n) === nameKey(stats.me)) || names[0] || '';
-    const all = myGames(me);
     const game = stats.games.find(g => g.id === statsView.gameId);
-
     $('stats-title').textContent = game ? gameDate(game.at, true) : t.statsTitle;
     $('stats-back').classList.toggle('hidden', !game);
-    $('stats-me').classList.toggle('hidden', !!game || !names.length);
-    $('stats-me').innerHTML = names.map(n => `<option ${n === me ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    if (game) return void ($('stats-body').innerHTML = detailHtml(game));
 
     const dataButtons = `
         <div class="actions">
             <button type="button" onclick="exportGames()" class="btn art-card" ${stats.games.length ? '' : 'disabled'}>${withIcon('download', t.exportBtn)}</button>
             <button type="button" onclick="$('import-file').click()" class="btn art-card">${withIcon('upload', t.importBtn)}</button>
         </div>`;
+    if (!stats.games.length) return void ($('stats-body').innerHTML = `<p class="sec-note">${t.statsEmpty}</p>${dataButtons}`);
 
-    if (game) return void ($('stats-body').innerHTML = detailHtml(game, all));
-    if (!all.length) return void ($('stats-body').innerHTML = `<p class="sec-note">${t.statsEmpty}</p>${dataButtons}`);
-
-    const filters = [['all', t.filterAll], ['30', t.filterRecent],
-        ...BOARDS.filter(side => all.some(g => g.board === side)).map(side => [side, t.boards[side]])];
-    const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    const { tab, filter } = statsView;
-    const list = all.filter(g => filter === 'all' || (filter === '30' ? Date.parse(g.at) >= since : g.board === filter));
-    const boards = new Set(list.map(g => g.board));
+    const { tab, hidden } = statsView;
+    const games = filterGames();
+    const everyone = allPeople();
+    const present = peopleStats(games, everyone);
+    const shown = present.filter(p => !hidden.has(p.key));
+    const boards = new Set(games.map(g => g.board));
     const board = boards.size === 1 ? [...boards][0] : boards.has('B') ? null : 'A';
 
     let body = `<p class="sec-note">${t.filterEmpty}</p>`;
-    if (list.length) {
-        body = tab === 'overview' ? overviewHtml(list, board)
-            : tab === 'cats' ? categoriesHtml(list, board) : friendsHtml(list, me, board);
-    }
+    if (games.length && tab === 'history') body = historyHtml(games);
+    else if (games.length && !shown.length) body = `<p class="sec-note">${t.noPeople}</p>`;
+    else if (games.length) body = tab === 'overview' ? overviewHtml(games, shown) : categoriesHtml(games, shown, board);
+
+    const people = tab === 'history' ? '' : `<div class="chip-row people">${present.map(p => `
+        <button type="button" onclick="togglePerson(${everyone.findIndex(x => x.key === p.key)})" aria-pressed="${!hidden.has(p.key)}"
+            class="art-card person ${hidden.has(p.key) ? 'is-hidden' : ''}"><i style="background:${p.style[0]}"></i>${esc(p.name)}</button>`).join('')}</div>`;
+
     $('stats-body').innerHTML = `
-        <div class="seg">${[['overview', t.tabOverview], ['cats', t.tabCategories], ['friends', t.tabFriends]]
-            .map(([id, label]) => chip(label, tab === id, `setStats('tab','${id}')`)).join('')}</div>
-        <div class="chip-row">${filters.map(([id, label]) => chip(label, filter === id, `setStats('filter','${id}')`)).join('')}</div>
-        ${body}${dataButtons}`;
+        <div class="seg">${[['overview', t.tabOverview], ['cats', t.tabCategories], ['history', t.tabHistory]]
+            .map(([id, label]) => `<button type="button" onclick="setStats('tab','${id}')" aria-pressed="${tab === id}">${label}</button>`).join('')}</div>
+        ${filterHtml(games.length)}${people}
+        ${body}${tab === 'history' ? dataButtons : ''}`;
 }
 
 /* ===================== ลบ / แชร์ / ส่งออก / นำเข้า ===================== */

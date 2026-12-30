@@ -641,7 +641,6 @@ function renderHeader() {
     $('stats-back').setAttribute('aria-label', t.backBtn);
     $('stats-close').innerHTML = ic('x', 20);
     $('stats-close').setAttribute('aria-label', t.closeBtn);
-    $('stats-me').setAttribute('aria-label', t.whoAmI);
     headButton('btn-summary', t.summaryBtn, `${ic('trophy')}<span class="wide-only">${t.summaryBtn}</span>`);
     headButton('btn-game-settings', t.settingsModalTitle, withIcon('settings', t.boards[settings.board]));
     $('btn-game-settings').setAttribute('aria-label', `${t.settingsModalTitle}: ${t.boards[settings.board]}`);
@@ -809,7 +808,7 @@ function showSummaryModal() {
 
     $('leaderboard-list').innerHTML = `
         <p class="sheet-result" role="status">${result}</p>
-        ${sheetHtml(entries, settings.board, keys)}${tiebreaker}${saveBoxHtml(entries)}`;
+        ${sheetHtml(entries, settings.board, keys)}${tiebreaker}`;
     updateSaveButton(entries);
     modal('summary-modal', true);
 }
