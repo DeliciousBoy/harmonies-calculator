@@ -407,6 +407,20 @@ function halfCube(x, y, w, d) {
 /* กองโทเคนจากไทล์วิหารจริงใน Crescendo (ล่างขึ้นบน) เลือกมากระดานละแบบ เป็นภาพประกอบ ไม่มีผลกับคะแนน
    A = บ่อน้ำร้อน, B = น้ำตก, C = กังหันลม, D = หุบผาแห้ง */
 const SANCTUARY_ART = { A: 'yuuu', B: 'ssuu', C: 'ybbr', D: 'yyss' };
+/* สองสีที่นับแต้มของไทล์เดียวกัน (ป้ายมุมขวาบนของไทล์) */
+const SANCTUARY_PAIR = { A: 'uy', B: 'us', C: 'ry', D: 'sy' };
+
+/** กองวิหาร + ช่องข้างเคียงที่โทเคนแบ่งครึ่งสองสี (สีใดสีหนึ่งก็ได้) แบบใน rulebook */
+function sanctuaryArt(side) {
+    const [a, b] = SANCTUARY_PAIR[side];
+    const x = 16, y = 36, rx = 8, ry = 3.5, h = 4;
+    const half = tokenSide(x, y, a, rx, ry, h) + tokenFace(x, y, a, rx, ry)
+        + shape(`M${x} ${y + ry}v${h}a${rx} ${ry} 0 0 0 ${rx} -${ry}v-${h}a${rx} ${ry} 0 0 1 -${rx} ${ry}z`, TOKEN_FILL[b])
+        + shape(`M${x} ${y - ry}a${rx} ${ry} 0 0 1 0 ${2 * ry}z`, TOKEN_FILL[b]);
+    const link = `<circle cx="33" cy="45" r="6" fill="#fffef9" stroke="${INK}" stroke-width="1.25"/>`
+        + `<g transform="rotate(-40 33 45)" fill="none" stroke="${INK}" stroke-width="1.3"><rect x="28.8" y="43.4" width="5.2" height="3.2" rx="1.6"/><rect x="32" y="43.4" width="5.2" height="3.2" rx="1.6"/></g>`;
+    return cellsArt([[x, 40], [35.5, 32, SANCTUARY_ART[side]]]).replace('</svg>', `${half}${link}</svg>`);
+}
 
 function whisperArt(shared) {
     return art(hexCell(26, 43, 25, 12) + token(26, 37, 'u', 19, 8.5, 6)
@@ -537,11 +551,32 @@ function islandCells(len, label) {
     return water + slots.map(([c, r], i) => trackCell(i + 1, len, ...at(c, r), 'gysgry'[i], label)).join('');
 }
 
+const numberBadge = (x, y, n) => `<circle cx="${x}" cy="${y}" r="6" fill="#fffef9" stroke="${INK}" stroke-width="1.25"/>`
+    + `<text x="${x}" y="${y + 3.2}" text-anchor="middle" font-size="9" font-weight="800" fill="${INK}">${n}</text>`;
+
+/** แม่น้ำ: โทเคนน้ำต่อกันเป็นสาย มีเลขให้นับทีละโทเคน */
+function riverArt() {
+    const cells = [[14, 34], [33.5, 26], [53, 34], [72.5, 26]];
+    return `<svg width="100" height="50" viewBox="0 8 87 36" aria-hidden="true" class="ic">`
+        + cells.map(([x, y]) => hexCell(x, y, 13, 8)).join('')
+        + cells.map(([x, y], i) => token(x, y - 3, 'u', 9, 4.5, 4) + numberBadge(x, y - 4, i + 1)).join('')
+        + '</svg>';
+}
+
+/** เกาะ: สายน้ำตรงกลางคั่นพื้นดินเป็น 2 กลุ่ม */
+function islandsArt() {
+    const land = [[14, 26], [14, 42], [53, 26], [53, 42]];
+    return `<svg width="80" height="62" viewBox="0 7 67 52" aria-hidden="true" class="ic">`
+        + land.map(([x, y]) => hexCell(x, y, 13, 8).replace('#e7e2cf', '#b9d68b')).join('')
+        + [18, 34, 50].map(y => hexCell(33.5, y, 13, 8) + token(33.5, y - 3, 'u', 9, 4.5, 4)).join('')
+        + numberBadge(14, 34, 1) + numberBadge(53, 34, 2) + '</svg>';
+}
+
 function waterPicker() {
     const t = tr();
     const islands = settings.board === 'B';
     return note(islands ? t.islandsCountLabel : t.riverQuestion)
-        + `<div class="tiles-row">${tile(BOARD_ART[islands ? 'B' : 'A'](), catName('water'), 'counts', 'water', islands ? 5 : 0)}</div>`;
+        + `<div class="tiles-row">${tile(islands ? islandsArt() : riverArt(), catName('water'), 'counts', 'water', islands ? 5 : 0)}</div>`;
 }
 
 /* ===== เนื้อหาของแต่ละหมวด ===== */
@@ -691,7 +726,7 @@ function expansionSections(totals) {
     if (settings.sanctuariesEnabled) {
         list.push({
             id: 'sanctuaries', title: t.sanctuariesTitle, color: '#0f969c', icon: 'landmark', score: totals.sanctuaries,
-            body: row(towerArt(SANCTUARY_ART[settings.board], 7), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3) + ruleToggle('sanctuaries', t.sanctuaryRule)
+            body: row(sanctuaryArt(settings.board), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3) + ruleToggle('sanctuaries', t.sanctuaryRule)
         });
     }
     if (settings.whispersEnabled) {
