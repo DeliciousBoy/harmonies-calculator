@@ -181,13 +181,29 @@ function addPlayer() {
 
 function removePlayer() {
     if (players.length <= 1) return showToast(tr().toastMinPlayers);
-    players = players.filter(p => p !== current());
+    const removed = current();
+    const at = players.indexOf(removed);
+    players.splice(at, 1);
     activeId = players[0].id;
     saveAndRender();
-    showToast(tr().toastPlayerRemoved);
+    showUndo(tr().toastPlayerRemoved, () => {
+        if (players.length >= MAX_PLAYERS) return;
+        players.splice(at, 0, removed);
+        activeId = removed.id;
+        saveAndRender();
+    });
 }
 
+let editingName = false;
+
 function selectPlayer(id) {
+    if (id === activeId) {
+        editingName = true;
+        renderTabs();
+        $('tab-name').select();
+        return;
+    }
+    editingName = false;
     activeId = id;
     saveAndRenderPlayers();
 }
@@ -447,9 +463,35 @@ function stepper(group, key, value = current()[group][key]) {
 
 /** แถวกรอกค่า: ภาพ + ชื่อ (+ แต้มที่ได้ เมื่อส่ง mult) + ปุ่มเพิ่มลด */
 function row(picture, label, group, key, mult, value = current()[group][key], extra = '') {
+    if (picture) return chipHtml(picture, label, group, key, mult, value, extra);
     const pts = mult ? `<span>${value * mult} ${tr().ptsUnit}</span>` : '';
     return `<div class="entry-row">${picture}<div class="entry-label">${label}${pts}${extra}</div>${stepper(group, key, value)}</div>`;
 }
+
+/** ปุ่มโทเคนแบบเดียวทุกหมวด: แตะ = +1, มุมขวา = จำนวน, ปุ่ม − โผล่เมื่อมากกว่า 0 */
+function chipHtml(picture, label, group, key, mult, v, extra = '') {
+    const set = n => `setValue('${group}','${key}',${n})`;
+    return `<div class="chip ${v ? 'has-value' : ''}">
+        <button type="button" onclick="${set(v + 1)}" aria-label="${esc(label)}: ${v}, +1" title="${esc(label)}" class="chip-add art-card">${picture}<small>×${mult}</small></button>
+        ${v ? `<b aria-hidden="true">${v}</b><button type="button" onclick="${set(v - 1)}" aria-label="${esc(label)} −1" class="chip-sub art-card">${ic('minus', 14)}</button>` : ''}
+        ${group === 'spirit' ? `<div class="chip-cap">${label}</div>` : ''}
+        ${extra ? `<div class="chip-note">${extra}</div>` : ''}
+    </div>`;
+}
+
+/** ผังเหมือนบนการ์ด: อาคารตรงกลาง ล้อมด้วยโทเคนต่างสีอย่างน้อย need สี */
+function buildingGuide(need) {
+    const colors = ['#6ca622', '#0095e8', '#f7c600', '#9a9da1'];
+    const hex = (x, y, fill) => `<path d="M${x - 8} ${y - 12}h16l8 12-8 12h-16l-8-12z" fill="${fill}" stroke="#292520"/>`;
+    const around = [[40, 14], [62, 27], [62, 53], [40, 66], [18, 53], [18, 27]];
+    const text = lang === 'th' ? `ล้อมด้วย ${need} สีขึ้นไป (สีใดก็ได้)` : `${need}+ different colors around`;
+    return `<figure class="build-guide">
+        <svg viewBox="0 0 80 80" width="72" height="72" aria-hidden="true">${around.map(([x, y], i) => hex(x, y, i < need ? colors[i] : '#e7e2cf')).join('')}${hex(40, 40, '#e82e46')}</svg>
+        <figcaption>${text}</figcaption>
+    </figure>`;
+}
+
+const tile = (picture, label, group, key, mult) => chipHtml(picture, label, group, key, mult, current()[group][key]);
 
 /* ===== แม่น้ำ / เกาะ: แตะช่องหกเหลี่ยมเพื่อนับ 1–6 ===== */
 
@@ -523,13 +565,14 @@ function terrainSections(totals) {
     const t = tr();
     const board = settings.board;
     const M = terrainMults(board);
-    const levels = (cat, towers) => LEVELS[cat].map((key, i) =>
-        row(towerArt(towers[i]), `${t[`level${i + 1}Label`]} (x${M[cat][i]})`, 'counts', key, M[cat][i])).join('');
+    const levels = (cat, towers) => `<div class="tiles-row">${LEVELS[cat].map((key, i) =>
+        tile(towerArt(towers[i]), `${t[`level${i + 1}Label`]} (x${M[cat][i]})`, 'counts', key, M[cat][i])).join('')}</div>`;
     const bodies = {
         trees: () => levels('trees', ['g', 'bg', 'bbg']),
         mountains: () => levels('mountains', ['s', 'ss', 'sss']),
-        fields: () => row(spiritArt('y', 2), `${t.fieldGroupsLabel} (x${M.fields})`, 'counts', 'fieldGroups', M.fields),
-        buildings: () => row(towerArt('sr'), `${t.buildingsCountLabel} (x${M.buildings})`, 'counts', 'buildings', M.buildings),
+        fields: () => tile(spiritArt('y', 2), `${t.fieldGroupsLabel} (x${M.fields})`, 'counts', 'fieldGroups', M.fields),
+        buildings: () => tile(towerArt('sr'), `${t.buildingsCountLabel} (x${M.buildings})`, 'counts', 'buildings', M.buildings)
+            .replace(/^/, '<div class="tiles-row">') + buildingGuide(M.buildings === 8 ? 4 : 3) + '</div>',
         water: waterPicker
     };
     return CATS.map(key => {
@@ -544,16 +587,16 @@ function terrainSections(totals) {
 
 function animalSection(totals) {
     const t = tr();
-    const chips = current().animals.map((pts, i) => `
-        <button type="button" onclick="removeAnimal(${i})" aria-label="${esc(t.removeBtn)} ${pts} ${t.ptsUnit}"
-            class="card-chip art-card">${pts}<span aria-hidden="true">${ic('x', 12)}</span></button>`).join('');
+    const { animals } = current();
     const keys = Array.from({ length: ANIMAL_MAX_POINTS - 1 }, (_, i) =>
         `<button type="button" onclick="addAnimal(${i + 2})" class="pad-key art-card">${i + 2}</button>`).join('');
-    const body = `
-        <button type="button" onclick="toggleAnimalPad()" aria-expanded="${animalPadOpen}" class="next-btn is-dashed">${animalPadOpen ? t.doneLabel : t.addAnimalBtn}</button>
-        ${animalPadOpen ? `${note(t.tapCardValue)}<div class="pad-grid">${keys}</div>` : ''}
+    const chips = animals.map((pts, i) => `
+        <button type="button" onclick="removeAnimal(${i})" aria-label="${esc(t.removeBtn)} ${pts} ${t.ptsUnit}"
+            class="card-chip art-card">${pts}<span aria-hidden="true">${ic('x', 12)}</span></button>`).join('');
+    // แป้นอยู่บนเสมอ ชิปต่อท้าย ปุ่มจะได้ไม่ขยับตอนกดรัว ๆ
+    const body = `${note(t.tapCardValue)}<div class="pad-grid">${keys}</div>
         ${chips ? `<div class="chip-row">${chips}</div>` : ''}`;
-    return { id: 'animals', title: t.animalsTitle, color: '#f29f1d', icon: 'paw-print', score: totals.animals, body };
+    return { id: 'animals', title: `${t.animalsTitle} (${animals.length})`, color: '#f29f1d', icon: 'paw-print', score: totals.animals, body };
 }
 
 const spiritName = key => key === 'custom' ? tr().spiritCustom : SPIRITS[key].name[lang === 'th' ? 0 : 1];
@@ -694,40 +737,37 @@ function renderHeader() {
 
 function renderTabs() {
     const t = tr();
-    const tabs = players.map((p, i) => `<button type="button" onclick="selectPlayer('${p.id}')" aria-pressed="${p === current()}"
-        class="tab art-card ${p === current() ? 'is-on' : ''}">${esc(displayName(p, i))}</button>`).join('');
+    const tabs = players.map((p, i) => {
+        const on = p === current();
+        if (on && editingName) {
+            return `<input id="tab-name" value="${esc(p.name)}" aria-label="${esc(t.playerNamePlaceholder)}" class="tab art-card name-input"
+                oninput="current().name=this.value;saveData()" onkeydown="if(event.key==='Enter')this.blur()"
+                onblur="editingName=false;setTimeout(renderTabs,150)" />`;
+        }
+        return `<button type="button" onclick="selectPlayer('${p.id}')" aria-pressed="${on}"
+            class="tab art-card ${on ? 'is-on' : ''}">${esc(displayName(p, i))}${on ? ' ✎' : ''}</button>`;
+    }).join('');
     const add = players.length < MAX_PLAYERS
         ? `<button type="button" onclick="addPlayer()" class="tab art-card is-dashed">${esc(t.addPlayerBtn)}</button>` : '';
-    $('player-tabs-bar').innerHTML = tabs + add;
+    const del = players.length > 1
+        ? `<button type="button" onclick="removePlayer()" aria-label="${esc(t.removeBtn)}" class="tab art-card btn-remove tab-del">${ic('trash-2')}</button>` : '';
+    $('player-tabs-bar').innerHTML = tabs + add + del;
 }
 
-/** หนึ่งหมวด: จอกว้างกางทุกหมวด จอแคบเปิดทีละหมวดพร้อมปุ่มไปต่อ */
-function sectionHtml(sec, next) {
-    const t = tr();
-    const wide = desktopQuery.matches;
-    const open = wide || openSection === sec.id;
-    let nextBtn = '';
-    if (!wide) {
-        const last = current() === players[players.length - 1];
-        const [action, label] = next ? [`toggleSection('${next.id}')`, `${t.nextLabel}: ${next.title}`]
-            : last ? ['showSummaryModal()', t.summaryBtn] : ['goNextPlayer()', t.nextPlayerLabel];
-        nextBtn = `<button type="button" onclick="${action}" class="next-btn">${label} →</button>`;
-    }
-    return `
-        <section class="sec" data-sec="${sec.id}" style="--c:${sec.color}">
-            <button type="button" class="sec-head" ${wide ? 'tabindex="-1"' : `onclick="toggleSection('${sec.id}')"`} aria-expanded="${open}">
-                <span class="sec-title">${ic(sec.icon, 20)}<span>${sec.title}</span></span>
-                <span class="hex" role="img" aria-label="${sec.score} ${t.ptsUnit}"><span>${sec.score}</span></span>
-            </button>
-            ${open ? `<div class="sec-body">${sec.body}${nextBtn}</div>` : ''}
-        </section>`;
+/** หนึ่งแถวในใบจดคะแนน */
+function sectionHtml(sec) {
+    return `<section class="sec" data-sec="${sec.id}" style="--c:${sec.color}">
+        <span class="sec-title">${sec.title}</span>
+        <div class="sec-body">${sec.body}</div>
+        <span class="hex" role="img" aria-label="${sec.score} ${tr().ptsUnit}"><span>${sec.score}</span></span>
+    </section>`;
 }
 
-/** จอกว้างแบ่ง 3 คอลัมน์ตายตัว ปุ่มจะได้ไม่ย้ายที่ */
+/** ซ้าย = ภูมิประเทศ, ขวา = การ์ดสัตว์ + ภาคเสริม */
 function sectionColumns(sections) {
-    const html = sections.map((s, i) => sectionHtml(s, sections[i + 1]));
-    if (!desktopQuery.matches) return html.join('');
-    return [html.slice(0, 2), html.slice(2, 5), html.slice(5)].map(col => `<div>${col.join('')}</div>`).join('');
+    const pick = ids => sections.filter(s => ids.includes(s.id)).map(sectionHtml).join('');
+    return `<div class="score-rows">${pick(['trees', 'mountains', 'fields', 'buildings', 'water'])}</div>
+        <div class="score-side">${pick(['animals'])}<div class="score-rows">${pick(['spirit', 'sanctuaries', 'whispers'])}</div></div>`;
 }
 
 function renderPlayers() {
@@ -740,14 +780,7 @@ function renderPlayers() {
         ...(settings.spiritsEnabled ? [spiritSection(totals)] : []),
         ...expansionSections(totals)
     ];
-    $('players-container').innerHTML = `
-        <div class="name-row">
-            <input type="text" value="${esc(p.name)}" placeholder="${esc(t.playerNamePlaceholder)}"
-                aria-label="${esc(t.playerNamePlaceholder)}" oninput="renamePlayer(this.value)" class="art-card name-input" />
-            <button type="button" onclick="removePlayer()" aria-label="${esc(t.removeBtn)}"
-                class="art-card step-btn btn-remove ${players.length <= 1 ? 'is-off' : ''}">${ic('trash-2')}</button>
-        </div>
-        <div class="sections">${sectionColumns(sections)}</div>`;
+    $('players-container').innerHTML = `<div class="sections">${sectionColumns(sections)}</div>`;
     trackFrom = null;
     renderTabs();
 }

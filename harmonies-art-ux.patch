@@ -1,0 +1,99 @@
+diff --git a/css/style.css b/css/style.css
+index 872b5f5..9eb1458 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1978,23 +1978,41 @@ details.sum-card[open]>summary::after {
+     line-height: 1.3;
+ }
+
+-/* ===== ชิ้นเกมบนโต๊ะ: สิ่งที่กดได้มีขอบหมึกและเงาล่าง กล่องพื้นหลังแบน ===== */
++/* ===== minimal: เส้นบาง ไม่มีเงา สีมาจากโทเคนและคะแนน ===== */
+ button.art-card,
+ button.press,
+ #btn-summary {
+-    border: 1.5px solid var(--ink);
+-    box-shadow: var(--lift);
++    border: 1px solid var(--line);
++}
++
++button:disabled {
++    opacity: .3;
++    cursor: not-allowed;
++}
++
++header .head-btn:not(#btn-summary) {
++    border-color: transparent;
++}
++
++.step-plus {
++    background: var(--cream);
++}
++
++.sec {
++    border-color: transparent;
+ }
+
+-button.art-card.is-dashed,
+-button.art-card:disabled,
+-button.art-card.is-off {
++.sec-head {
+     box-shadow: none;
+ }
+
+-button:disabled {
+-    opacity: .35;
+-    cursor: not-allowed;
++.sec-body {
++    border-top-color: var(--cream);
++}
++
++.is-on {
++    border-color: var(--green) !important;
++    background: #e8f0d8 !important;
+ }
+
+ h1,
+@@ -2017,16 +2035,17 @@ h3,
+
+ /* ป้ายคะแนนหมวด: ถมสีเต็ม ขอบหมึก */
+ .hex {
+-    background: var(--ink);
++    width: 36px;
++    height: 40px;
++    background: color-mix(in srgb, var(--c) 22%, var(--paper));
+ }
+
+ .hex::before {
+-    inset: 2px;
+-    background: var(--c);
++    display: none;
+ }
+
+ .hex>span {
+-    color: var(--on);
++    color: var(--ink);
+     font-weight: 600;
+ }
+
+@@ -2060,7 +2079,7 @@ h3,
+     place-items: center;
+     width: 46px;
+     height: 52px;
+-    background: var(--ink);
++    background: var(--line);
+     clip-path: var(--hex-clip);
+     position: relative;
+     isolation: isolate;
+diff --git a/js/app.js b/js/app.js
+index f669604..742df4b 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -727,7 +727,7 @@ function sectionHtml(sec, next) {
+         nextBtn = `<button type="button" onclick="${action}" class="next-btn">${label} →</button>`;
+     }
+     return `
+-        <section class="sec" data-sec="${sec.id}" style="--c:${sec.color};--on:${['buildings', 'sanctuaries', 'whispers'].includes(sec.id) ? '#fff' : INK}">
++        <section class="sec" data-sec="${sec.id}" style="--c:${sec.color}">
+             <button type="button" class="sec-head" ${wide ? 'tabindex="-1"' : `onclick="toggleSection('${sec.id}')"`} aria-expanded="${open}">
+                 <span class="sec-title">${TERRAIN[sec.id] ? tokenMark(sec.id) : ic(sec.icon, 20)}<span>${sec.title}</span></span>
+                 <span class="hex" role="img" aria-label="${sec.score} ${t.ptsUnit}"><span>${sec.score}</span></span>
