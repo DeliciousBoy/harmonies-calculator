@@ -73,8 +73,10 @@ function makePlayer(n, raw) {
         // ข้อมูลรุ่นเก่าเก็บการ์ดเป็น { points }
         animals: (Array.isArray(raw?.animals) ? raw.animals : []).map(a => Math.min(int(a?.points ?? a), ANIMAL_MAX_POINTS)).filter(Boolean),
         // ข้อมูลเดิมที่กรอกเลขไว้แล้วถือว่าแก้เอง จะได้ไม่ถูกเขียนทับ
-        spirit: { ...ints(raw?.spirit, [...SPIRIT_KEYS, 'customPoints']),
-            ...Object.fromEntries(SPIRIT_MANUAL.map((key, i) => [key, int(raw?.spirit?.[key] ?? (int(raw?.spirit?.[SPIRIT_KEYS[i]]) ? 1 : 0))])), type: type === 'custom' || SPIRITS[type] ? type : 'none' },
+        spirit: {
+            ...ints(raw?.spirit, [...SPIRIT_KEYS, 'customPoints']),
+            ...Object.fromEntries(SPIRIT_MANUAL.map((key, i) => [key, int(raw?.spirit?.[key] ?? (int(raw?.spirit?.[SPIRIT_KEYS[i]]) ? 1 : 0))])), type: type === 'custom' || SPIRITS[type] ? type : 'none'
+        },
         sanctuaries: ints(raw?.sanctuaries, ['spaces']),
         whispers: ints(raw?.whispers, ['solo', 'shared'])
     };
@@ -120,10 +122,13 @@ function terrainMults(board) {
 
 const linkedCount = (p, keys) => keys.reduce((s, key) => s + p.counts[key], 0);
 
+/** ดึงจากต้นไม้/ภูเขาแยกตามชั้น: แก้ที่ช่องแยกได้เลย */
+const isLevelLink = link => !!link?.every(key => /^(trees|mountains)[123]$/.test(key));
+
 /** จำนวนที่ใช้คิดแต้มวิญญาณ: ดึงจากหมวดหลักถ้าดึงได้และยังไม่ได้แก้เอง */
 function spiritCount(p, i) {
     const link = SPIRITS[p.spirit.type].fields[i][4];
-    return link && !p.spirit[SPIRIT_MANUAL[i]] ? linkedCount(p, link) : p.spirit[SPIRIT_KEYS[i]];
+    return link && (isLevelLink(link) || !p.spirit[SPIRIT_MANUAL[i]]) ? linkedCount(p, link) : p.spirit[SPIRIT_KEYS[i]];
 }
 
 /** แม่น้ำ: 0–1 = 0 | 2–6 ตามตาราง | เกิน 6 ได้ +4 ต่อช่อง */
@@ -472,7 +477,7 @@ function row(picture, label, group, key, mult, value = current()[group][key], ex
 function chipHtml(picture, label, group, key, mult, v, extra = '') {
     const set = n => `setValue('${group}','${key}',${n})`;
     return `<div class="chip ${v ? 'has-value' : ''}">
-        <button type="button" onclick="${set(v + 1)}" aria-label="${esc(label)}: ${v}, +1" title="${esc(label)}" class="chip-add art-card">${picture}<small>×${mult}</small></button>
+        <button type="button" onclick="${set(v + 1)}" aria-label="${esc(label)}: ${v}, +1" title="${esc(label)}" class="chip-add art-card">${picture}${mult ? `<small>×${mult}</small>` : ''}</button>
         ${v ? `<b aria-hidden="true">${v}</b><button type="button" onclick="${set(v - 1)}" aria-label="${esc(label)} −1" class="chip-sub art-card">${ic('minus', 14)}</button>` : ''}
         ${group === 'spirit' ? `<div class="chip-cap">${label}</div>` : ''}
         ${extra ? `<div class="chip-note">${extra}</div>` : ''}
@@ -545,13 +550,8 @@ function islandCells(len, label) {
 function waterPicker() {
     const t = tr();
     const islands = settings.board === 'B';
-    const len = current().counts.water;
-    const label = catName('water');
-    const [cells, view] = islands ? [islandCells, 'viewBox="-2 -2 244 138" style="max-width:290px"'] : [riverCells, 'viewBox="0 0 290 84"'];
     return note(islands ? t.islandsCountLabel : t.riverQuestion)
-        + `<svg class="hex-track" ${view} role="group" aria-label="${label}">${cells(len, label)}</svg>`
-        // ปุ่ม +/- โผล่เมื่อครบ 6 ช่อง
-        + (len >= 6 ? row('', islands ? label : t.riverLengthLabel, 'counts', 'water') : '');
+        + `<div class="tiles-row">${tile(BOARD_ART[islands ? 'B' : 'A'](), catName('water'), 'counts', 'water', islands ? 5 : 0)}</div>`;
 }
 
 /* ===== เนื้อหาของแต่ละหมวด ===== */
@@ -588,9 +588,14 @@ function animalSection(totals) {
     const chips = animals.map((pts, i) => `
         <button type="button" onclick="removeAnimal(${i})" aria-label="${esc(t.removeBtn)} ${pts} ${t.ptsUnit}"
             class="card-chip art-card">${pts}<span aria-hidden="true">${ic('x', 12)}</span></button>`).join('');
-    // แป้นอยู่บนเสมอ ชิปต่อท้าย ปุ่มจะได้ไม่ขยับตอนกดรัว ๆ
-    const body = `${note(t.tapCardValue)}<div class="pad-grid">${keys}</div>
-        ${chips ? `<div class="chip-row">${chips}</div>` : ''}`;
+    const add = `<button type="button" onclick="toggleAnimalPad()" aria-label="${t.addAnimalBtn}" class="card-chip art-card is-dashed">${ic('plus', 16)}</button>`;
+    const sheet = animalPadOpen ? `<div class="overlay pad-sheet" onclick="if(event.target===this) toggleAnimalPad()">
+        <div class="modal-card">
+            <div class="modal-head"><h2>${t.tapCardValue}</h2></div>
+            <div class="modal-body"><div class="chip-row">${chips}</div><div class="pad-grid">${keys}</div></div>
+            <div class="modal-foot"><button type="button" onclick="toggleAnimalPad()" class="btn press btn-primary">${t.doneLabel}</button></div>
+        </div></div>` : '';
+    const body = `<div class="chip-row">${chips}${add}</div>${sheet}`;
     return { id: 'animals', title: `${t.animalsTitle} (${animals.length})`, color: '#f29f1d', icon: 'paw-print', score: totals.animals, body };
 }
 
@@ -607,18 +612,65 @@ function linkNote(field, i) {
         : `<span>${fill(tr().spiritLinked, { name })}</span>`;
 }
 
+/** ปุ่มแยกตามความสูง ใช้ค่าเดียวกับหมวดต้นไม้/ภูเขา */
+function levelTiles([mult, , , , link]) {
+    return link.map(key => {
+        const n = Number(key.slice(-1));
+        const tower = key.startsWith('trees') ? ['g', 'bg', 'bbg'][n - 1] : 's'.repeat(n);
+        const label = tr()[`level${n}Label`];
+        return chipHtml(towerArt(tower), label, 'counts', key, mult, current().counts[key], label);
+    }).join('');
+}
+
+
+/** [จำนวนช่องขั้นต่ำ, ช่องจาง: '+' = ขึ้นไป, 'opt' = มีหรือไม่มีก็ได้] */
+const CONDITION = {
+    butterfly: [[1, '+']], cat: [[1, '+']], crane: [[2, '+']], dragonfly: [[2, '+']],
+    lion: [[1, 'opt'], [3, '+']]
+};
+const CONDITION_CELLS = {
+    2: [[16, 30], [35.5, 38]],
+    3: [[16, 26], [16, 42], [35.5, 34]],
+    4: [[16, 22], [16, 38], [35.5, 30], [35.5, 46]]
+};
+
+function conditionArt(type, i, [, colors, size]) {
+    const rule = CONDITION[type]?.[i];
+    if (!rule) return spiritArt(colors, size);
+    const [min, extra] = rule;
+    const cells = CONDITION_CELLS[min + 1];
+    const stack = (x, y) => [...colors].map((c, n) => tokenSide(x, y - 4 - n * 5, c, 8, 3.5, 4)).join('')
+        + tokenTop(x, y - 4 - (colors.length - 1) * 5, colors[colors.length - 1], 8, 3.5);
+    const [gx, gy] = cells[min];
+    const ghost = hexCell(gx, gy, 13, 8) + stack(gx, gy);
+    const by = gy - 11 - (colors.length - 1) * 5;
+    const badge = extra === '+'
+        ? `<circle cx="${gx}" cy="${by}" r="5" fill="#fffef9" stroke="${INK}" stroke-width="1.25"/><path d="M${gx - 2.5} ${by}h5M${gx} ${by - 2.5}v5" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`
+        : '';
+    const solid = cells.slice(0, min);
+    return art(solid.map(([x, y]) => hexCell(x, y, 13, 8)).join('')
+        + `<g opacity=".45">${ghost}</g>`
+        + [...solid].sort((a, b) => a[1] - b[1]).map(([x, y]) => stack(x, y)).join('')
+        + badge);
+}
+
 function spiritSection(totals) {
     const t = tr();
     const { type } = current().spirit;
     const open = 'onclick="openSpiritPicker()" aria-haspopup="dialog"';
     let body = `<button type="button" ${open} class="next-btn is-dashed">${t.chooseSpiritLabel}</button>`;
     if (type !== 'none') {
-        body = `<div class="spirit-current"><b>${spiritName(type)}</b>
-            <button type="button" ${open} class="art-card spirit-change">${t.changeLabel}</button></div>`;
-        body += type === 'custom'
+        const custom = type === 'custom';
+        const controls = custom
             ? row('', t.spiritCustomPointsLabel, 'spirit', 'customPoints')
             : SPIRITS[type].fields.map((f, i) =>
-                row(spiritArt(f[1], f[2]), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
+                // รองรับปุ่มแยกตามชั้น ถ้าใส่ patch spirit-levels แล้ว
+                typeof isLevelLink === 'function' && isLevelLink(f[4]) ? levelTiles(f)
+                    : row(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
+        // const rules = custom ? '' : SPIRITS[type].fields.map(f => `<span>${fieldLabel(f)}</span>`).join('');
+        body = `<div class="spirit-line">${controls}
+    <div class="spirit-info"><b>${spiritName(type)}</b>
+        <button type="button" ${open} class="art-card spirit-change">${t.changeLabel}</button></div></div>`;
     }
     return { id: 'spirit', title: t.spiritTitle, color: '#8aa5b4', icon: 'sparkles', score: totals.spirit, body };
 }
@@ -659,7 +711,7 @@ function openSpiritPicker() {
     const { type } = current().spirit;
     const choice = key => `
         <button type="button" onclick="chooseSpirit('${key}')" aria-pressed="${type === key}"
-            class="spirit-choice art-card ${type === key ? 'is-on' : ''}"><b>${spiritName(key)}</b><span>${SPIRITS[key].fields.map(fieldLabel).join(' · ')}</span></button>`;
+            class="spirit-choice art-card ${type === key ? 'is-on' : ''}"><b>${spiritName(key)}</b>${SPIRITS[key].fields.map(f => `<span>${fieldLabel(f)}</span>`).join('')}</button>`;
     const rows = CATS.map(cat => `<div class="spirit-row" role="group" aria-label="${esc(catName(cat))}">
         ${miniToken(TERRAIN[cat].token, catName(cat))}${Object.keys(SPIRITS).filter(key => SPIRITS[key].category === cat).map(choice).join('')}</div>`).join('');
 
