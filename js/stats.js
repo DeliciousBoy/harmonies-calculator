@@ -2,13 +2,13 @@
 
 const STATS_KEY = 'harmonies_games_v1';
 const EXTRA_CATS = ['animals', 'spirit', 'sanctuaries', 'whispers'];
-const EXTRA_COLORS = { animals: '#f29f1d', spirit: '#c5d4dc', sanctuaries: '#0f969c', whispers: '#7e46c4' };
+const EXTRA_COLORS = { animals: '#f29f1d', spirit: '#a9ddd3', sanctuaries: '#9a6232', whispers: '#7e46c4' };
 const EXTRA_LABELS = { animals: 'animalsTitle', spirit: 'spiritTitle', sanctuaries: 'sanctuariesTitle', whispers: 'whispersTitle' };
 const MODULES = ['spiritsEnabled', 'sanctuariesEnabled', 'whispersEnabled'];
 const MODULE_EXTRA = { spiritsEnabled: 'spirit', sanctuariesEnabled: 'sanctuaries', whispersEnabled: 'whispers' };
 // สีและลายเส้นประจำคน (ลายเส้นช่วยแยกเมื่อดูสีไม่ออก)
 const PLAYER_STYLES = [['#292520', ''], ['#c2410c', '8 4'], ['#1d4ed8', '2 5'], ['#be185d', '10 4 2 4'],
-    ['#0f766e', '14 4'], ['#7c3aed', '4 3'], ['#a16207', '1 6'], ['#4b5563', '12 3 3 3']];
+['#0f766e', '14 4'], ['#7c3aed', '4 3'], ['#a16207', '1 6'], ['#4b5563', '12 3 3 3']];
 
 // current = เกมที่บันทึกแล้วของกระดานตอนนี้ กดบันทึกซ้ำจะอัปเดตรายการเดิม
 let stats = { current: null, games: [] };
@@ -164,7 +164,7 @@ function filterGames() {
 }
 
 const MODULE_ICON = { spiritsEnabled: 'sparkles', sanctuariesEnabled: 'landmark', whispersEnabled: 'ear' };
-const MODULE_COLOR = { spiritsEnabled: '#8aa5b4', sanctuariesEnabled: '#0f969c', whispersEnabled: '#7e46c4' };
+const MODULE_COLOR = { spiritsEnabled: '#0f9d8a', sanctuariesEnabled: '#9a6232', whispersEnabled: '#7e46c4' };
 
 /** ปุ่มตัวกรองเล็กๆ กับป้ายของที่เลือกไว้ กดปุ่มแล้วเปิดแผง (คอม: ป๊อปอัป, มือถือ: แผ่นจากด้านล่าง) */
 function filterHtml(shownCount) {
@@ -200,11 +200,11 @@ function filterHtml(shownCount) {
         <button type="button" class="f-backdrop" onclick="toggleFilters(false)" aria-label="${esc(t.closeBtn)}"></button>
         <div class="f-panel art-card">
             ${line(ic('settings', 15), t.filterBoard, option('board', 'all', t.filterAll)
-                + BOARDS.map(side => option('board', side, `${BOARD_ART[side]()}${side}`, t.boards[side])).join(''))}
+        + BOARDS.map(side => option('board', side, `${BOARD_ART[side]()}${side}`, t.boards[side])).join(''))}
             ${line(ic('users', 15), t.filterPlayers, option('count', 'all', t.filterAll) + [1, 2, 3, 4].map(n => option('count', n, n)).join(''))}
             ${line(ic('calendar', 15), t.filterTime, option('time', 'all', t.filterAll) + [30, 90].map(n => option('time', n, fill(t.filterDays, { n }))).join(''))}
             ${MODULES.map(key => line(`<i style="background:${MODULE_COLOR[key]}">${ic(MODULE_ICON[key], 13)}</i>`, moduleName(key),
-                option(key, 0, t.filterAll) + option(key, 1, t.filterUsed) + option(key, 2, t.filterUnused))).join('')}
+            option(key, 0, t.filterAll) + option(key, 1, t.filterUsed) + option(key, 2, t.filterUnused))).join('')}
             <div class="f-foot">
                 <button type="button" class="btn art-card" onclick="clearFilters()" ${chosen.length ? '' : 'disabled'}>${t.filterClear}</button>
                 <button type="button" class="btn btn-primary art-card" data-f="done" onclick="toggleFilters(false)">${fill(t.filterShow, { n: shownCount })}</button>
@@ -315,7 +315,7 @@ function overviewHtml(games, people) {
         return `<div>
             <div class="card-head"><b>${esc(person.name)}</b><span>${text}</span></div>
             <div class="ratio" aria-hidden="true">${Object.entries(count).map(([key, n]) =>
-                `<i class="is-${key}" style="width:${n / played.length * 100}%"></i>`).join('')}</div>
+            `<i class="is-${key}" style="width:${n / played.length * 100}%"></i>`).join('')}</div>
         </div>`;
     }).join('');
 
@@ -324,7 +324,7 @@ function overviewHtml(games, people) {
         <div class="cards">
         ${card(games.length > 10 ? t.trendRecent : t.trendTitle, lineChart(games, people))}
         ${ratios ? card(t.ratioTitle, ratios + `<div class="legend">${[['win', t.ratioWin], ['draw', t.ratioDraw], ['loss', t.ratioLoss]]
-            .map(([key, label]) => `<span><i class="is-${key}"></i>${label}</span>`).join('')}</div>`) : ''}
+        .map(([key, label]) => `<span><i class="is-${key}"></i>${label}</span>`).join('')}</div>`) : ''}
         </div>`;
 }
 
@@ -500,7 +500,7 @@ function categoriesHtml(games, people, board) {
     const table = `<div class="table-scroll"><table class="sheet avg-table">
         <thead><tr><td></td>${people.map(p => `<th scope="col" style="color:${p.style[0]}"><span class="sheet-name">${esc(p.name)}</span></th>`).join('')}</tr></thead>
         <tbody>${keys.map(k => `<tr><th scope="row"><i style="background:${catColor(k)}"></i>${statCatName(k, board)}</th>${people.map(p =>
-            `<td>${one(p.average(k))}<small>${percent(p, k)}</small></td>`).join('')}</tr>`).join('')}</tbody>
+        `<td>${one(p.average(k))}<small>${percent(p, k)}</small></td>`).join('')}</tr>`).join('')}</tbody>
         <tfoot><tr><th scope="row">${t.sheetTotal}</th>${people.map(p => `<td>${one(p.total)}</td>`).join('')}</tr></tfoot>
     </table></div>`;
     const mixed = MODULES.some(key => keys.includes(MODULE_EXTRA[key]) && games.some(g => !g.settings[key]));
@@ -536,7 +536,7 @@ function historyHtml(games) {
                 <button type="button" onclick="setStats('gameId','${g.id}')" class="history-item art-card">
                     <span class="card-head"><b>${gameDate(g.at, true)}</b><span class="tags">${tr().boards[g.board]}${moduleIcons(g)}</span></span>
                     <span class="chip-row">${[...g.players].sort((a, b) => b.total - a.total || Number(b.isWinner) - Number(a.isWinner))
-                        .map(p => `<span class="score-tag ${p.isWinner ? 'is-winner' : ''}">${p.isWinner ? ic('trophy', 13) : ''}${esc(p.name)} <b>${p.total}</b></span>`).join('')}</span>
+            .map(p => `<span class="score-tag ${p.isWinner ? 'is-winner' : ''}">${p.isWinner ? ic('trophy', 13) : ''}${esc(p.name)} <b>${p.total}</b></span>`).join('')}</span>
                 </button>`).join('')}
             </div>
         </section>`).join('');
@@ -558,7 +558,7 @@ function detailHtml(game) {
         <table class="sheet">
             <thead><tr><td></td>${game.players.map(p => `<th scope="col"><span class="sheet-name">${esc(p.name)}</span></th>`).join('')}</tr></thead>
             <tbody>${keys.map(k => `<tr><th scope="row"><i style="background:${catColor(k)}"></i>${statCatName(k, game.board)}</th>${game.players.map((p, i) =>
-                diffCell(catValue(p, k), usual[i], x => catValue(x, k))).join('')}</tr>`).join('')}</tbody>
+        diffCell(catValue(p, k), usual[i], x => catValue(x, k))).join('')}</tr>`).join('')}</tbody>
             <tfoot><tr><th scope="row">${t.sheetTotal}</th>${game.players.map((p, i) => diffCell(p.total, usual[i], x => x.total)).join('')}</tr></tfoot>
         </table>`);
 
@@ -566,7 +566,7 @@ function detailHtml(game) {
     const story = card(t.storyTitle, miniTable([t.playerHead, t.styleHead, t.spiritHead], game.players.map(p => {
         const key = playStyle(p, game, base);
         return [esc(p.name), `${styleDot(key)}${styleName(key, game.board)}`,
-            p.spiritType === 'none' ? '–' : `${spiritName(p.spiritType)} <small>${p.spirit} ${t.ptsUnit}</small>`];
+        p.spiritType === 'none' ? '–' : `${spiritName(p.spiritType)} <small>${p.spirit} ${t.ptsUnit}</small>`];
     })));
 
     return `

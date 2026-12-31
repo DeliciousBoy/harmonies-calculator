@@ -57,25 +57,22 @@
                 <p data-t="settingsModalSubtitle"></p>
             </div>
             <div class="modal-body settings-body">
-                <div class="panel">
-                    <span class="panel-title" data-t="boardLabel"></span>
+                <section>
+                    <h3 data-t="boardLabel"></h3>
                     <div id="global-board-buttons"></div>
                     <p id="ui-global-board-hint"></p>
-                </div>
-                <div class="panel">
-                    <span class="panel-title" data-t="globalSpiritLabel"></span>
-                    <button type="button" onclick="toggleGlobal('spiritsEnabled')" id="btn-global-spirits" role="switch"
-                        class="switch-row art-card"></button>
-                </div>
-                <div class="panel">
-                    <span class="panel-title" data-t="globalExpLabel"></span>
+                </section>
+                <section>
+                    <h3 data-t="addonsLabel"></h3>
                     <div class="switch-list">
+                        <button type="button" onclick="toggleGlobal('spiritsEnabled')" id="btn-global-spirits"
+                            role="switch" class="switch-row art-card"></button>
                         <button type="button" onclick="toggleGlobal('sanctuariesEnabled')" id="btn-global-sanctuaries"
                             role="switch" class="switch-row art-card"></button>
                         <button type="button" onclick="toggleGlobal('whispersEnabled')" id="btn-global-whispers"
                             role="switch" class="switch-row art-card"></button>
                     </div>
-                </div>
+                </section>
             </div>
             <div class="modal-foot">
                 <button type="button" onclick="modal('settings-modal', false); askReset()" id="btn-reset"

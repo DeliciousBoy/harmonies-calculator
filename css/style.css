@@ -2344,7 +2344,8 @@ main.page {
 /* หมวดที่กติกาเปลี่ยน (กระดาน D) */
 .sec.is-changed {
     position: relative;
-    border: 2px solid var(--c);
+    box-shadow: inset 0 0 0 2px var(--c);
+    /* ไม่กินพื้นที่ คะแนนจึงอยู่แนวเดียวกับหมวดอื่น */
 }
 
 .sec-corner {
@@ -2422,5 +2423,248 @@ main.page {
 @media (hover: hover) {
     .rule-wrap:hover .rule-bubble {
         visibility: visible;
+    }
+}
+
+/* มือถือ: ช่องแห้งอยู่แถวหัวการ์ด และเว้นที่ให้ประแจไม่ทับคะแนน */
+@media (max-width: 639px) {
+    .sec-dry {
+        top: 1rem;
+        bottom: auto;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    .sec-corner {
+        width: 24px;
+        height: 24px;
+        padding: 1px;
+    }
+
+    .sec-corner svg {
+        width: 11px;
+        height: 11px;
+    }
+}
+
+/* รูปกว้าง (แม่น้ำ): ให้ปุ่มกว้างตามรูป เลขจะได้อ่านออก */
+.tiles-row :has(> .ic-wide) {
+    width: auto;
+    min-width: 7rem;
+    padding-inline: .375rem;
+}
+
+.tiles-row svg.ic-wide {
+    width: 100px;
+    height: 50px;
+    max-width: none;
+}
+
+/* แต้มต่อการแตะ: ป้ายใต้รูป ไม่ทับโทเคน */
+.sec .chip-add:has(.pts) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: auto;
+    padding-block: .25rem .375rem;
+}
+
+.sec .chip-add small.pts {
+    position: static;
+    min-width: 2.25rem;
+    padding: 0 .5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--c) 22%, transparent);
+    color: #2b2b2b;
+    font-size: .75rem;
+    font-weight: 800;
+    line-height: 1.5;
+    text-align: center;
+}
+
+/* ===== ตั้งค่าเกม: แบบกะทัดรัด ใช้ร่วมกันทั้งมือถือและคอม ===== */
+#settings-modal .modal-card {
+    max-width: 440px;
+}
+
+#settings-modal .modal-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 .75rem;
+    padding: .875rem 1rem .25rem;
+    border: 0;
+}
+
+#settings-modal .modal-head p {
+    margin: 0;
+    font-size: .75rem;
+    color: var(--muted);
+}
+
+#settings-modal .modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: .875rem;
+    padding: .5rem 1rem .75rem;
+}
+
+#settings-modal h3 {
+    margin: 0 0 .375rem;
+    font-size: .8125rem;
+    font-weight: 700;
+}
+
+#settings-modal #global-board-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .375rem;
+}
+
+#settings-modal .board-choice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    min-height: 0;
+    padding: .25rem .125rem .375rem;
+    border-radius: 12px;
+}
+
+#settings-modal .board-choice svg {
+    width: 40px;
+    height: 42px;
+}
+
+#settings-modal .board-choice b {
+    font-size: .8125rem;
+}
+
+#settings-modal .board-choice span {
+    font-size: .6875rem;
+}
+
+#settings-modal #ui-global-board-hint {
+    margin: .375rem 0 0;
+    font-size: .75rem;
+    color: var(--muted);
+}
+
+#settings-modal .switch-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .375rem;
+}
+
+#settings-modal .switch-row {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: .25rem;
+    min-height: 0;
+    padding: .625rem .25rem .5rem;
+    border-radius: 12px;
+    font-size: .75rem;
+    line-height: 1.4;
+    text-align: center;
+}
+
+#settings-modal .switch-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .25rem;
+}
+
+#settings-modal .switch {
+    display: none;
+}
+
+#settings-modal .switch-row[aria-checked="true"] {
+    background: color-mix(in srgb, var(--c) 18%, var(--paper));
+    border-color: var(--c);
+    box-shadow: inset 0 0 0 1px var(--c);
+}
+
+#settings-modal .switch-row[aria-checked="true"] .switch-label::after {
+    content: "✓ เปิด";
+    font-weight: 800;
+}
+
+#settings-modal .switch-row[aria-checked="false"] .switch-label::after {
+    content: "ปิด";
+    color: var(--muted);
+}
+
+html[lang="en"] #settings-modal .switch-row[aria-checked="true"] .switch-label::after {
+    content: "✓ On";
+}
+
+html[lang="en"] #settings-modal .switch-row[aria-checked="false"] .switch-label::after {
+    content: "Off";
+}
+
+#settings-modal .modal-foot {
+    padding: .625rem 1rem calc(.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+#settings-modal .modal-foot .btn {
+    min-height: 40px;
+}
+
+/* หน้าเลือกวิญญาณ: ตัดกรอบซ้อนและกระชับหัว/ท้าย ให้เห็นครบโดยไม่ต้องเลื่อนบนจอเล็ก */
+#spirit-picker .modal-head {
+    padding-block: .75rem .5rem;
+}
+
+#spirit-picker .modal-body {
+    padding: .5rem .75rem;
+}
+
+#spirit-picker .modal-foot {
+    padding-block: .5rem calc(.625rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* การ์ดวิญญาณ: สีและโทเคนอยู่ในการ์ด จึงเรียงเป็นตารางได้ (มือถือ 2 คอลัมน์ คอม 3) */
+.spirit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .375rem;
+}
+
+#spirit-picker .spirit-choice {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .5rem;
+    min-height: 64px;
+    padding: .375rem .5rem;
+    border-left: 5px solid var(--c);
+    text-align: left;
+}
+
+#spirit-picker .spirit-choice>svg {
+    flex: none;
+    width: 28px;
+}
+
+.spirit-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+@media (min-width: 640px) {
+    #spirit-picker .modal-card {
+        max-width: 680px;
+    }
+
+    .spirit-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }

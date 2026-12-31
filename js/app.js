@@ -60,7 +60,7 @@ const showUndo = (msg, onClick) => showToast(msg, { label: tr().undoBtn, onClick
 
 /* ===================== ข้อมูลผู้เล่น / บันทึก / โหลด ===================== */
 
-const noSpirit = () => ({ type: 'none', countA: 0, countB: 0, manualA: 0, manualB: 0, customPoints: 0 });
+const noSpirit = () => ({ type: 'none', countA: 0, countB: 0, manualA: 0, manualB: 0 });
 
 /** ผู้เล่นจากข้อมูลที่บันทึกไว้ (ไม่ส่ง raw = ผู้เล่นใหม่) */
 function makePlayer(n, raw) {
@@ -74,8 +74,8 @@ function makePlayer(n, raw) {
         animals: (Array.isArray(raw?.animals) ? raw.animals : []).map(a => Math.min(int(a?.points ?? a), ANIMAL_MAX_POINTS)).filter(Boolean),
         // ข้อมูลเดิมที่กรอกเลขไว้แล้วถือว่าแก้เอง จะได้ไม่ถูกเขียนทับ
         spirit: {
-            ...ints(raw?.spirit, [...SPIRIT_KEYS, 'customPoints']),
-            ...Object.fromEntries(SPIRIT_MANUAL.map((key, i) => [key, int(raw?.spirit?.[key] ?? (int(raw?.spirit?.[SPIRIT_KEYS[i]]) ? 1 : 0))])), type: type === 'custom' || SPIRITS[type] ? type : 'none'
+            ...ints(raw?.spirit, SPIRIT_KEYS),
+            ...Object.fromEntries(SPIRIT_MANUAL.map((key, i) => [key, int(raw?.spirit?.[key] ?? (int(raw?.spirit?.[SPIRIT_KEYS[i]]) ? 1 : 0))])), type: SPIRITS[type] ? type : 'none'
         },
         sanctuaries: ints(raw?.sanctuaries, ['spaces']),
         whispers: ints(raw?.whispers, ['solo', 'shared'])
@@ -145,8 +145,7 @@ function calcTotals(p) {
         buildings: c.buildings * M.buildings,
         water: settings.board === 'B' ? c.water * 5 : riverScore(c.water)
     };
-    const spirit = p.spirit.type === 'custom' ? p.spirit.customPoints
-        : (SPIRITS[p.spirit.type]?.fields || []).reduce((s, [mult], i) => s + spiritCount(p, i) * mult, 0);
+    const spirit = (SPIRITS[p.spirit.type]?.fields || []).reduce((s, [mult], i) => s + spiritCount(p, i) * mult, 0);
     const animals = p.animals.reduce((s, n) => s + n, 0);
     const sanctuaries = settings.sanctuariesEnabled ? p.sanctuaries.spaces * 3 : 0;
     const whispers = settings.whispersEnabled ? p.whispers.solo * 2 + p.whispers.shared * 5 : 0;
@@ -264,7 +263,7 @@ function chooseSpirit(type) {
     closeSpiritPicker();
     const p = current();
     if (p.spirit.type === type) return; // แตะตัวเดิมซ้ำ ไม่ล้างคะแนนที่กรอกไว้
-    p.spirit = { ...noSpirit(), customPoints: p.spirit.customPoints, type };
+    p.spirit = { ...noSpirit(), type };
     saveAndRenderPlayers();
 }
 
@@ -487,7 +486,7 @@ function row(picture, label, group, key, mult, value = current()[group][key], ex
 function chipHtml(picture, label, group, key, mult, v, extra = '') {
     const set = n => `setValue('${group}','${key}',${n})`;
     return `<div class="chip ${v ? 'has-value' : ''}">
-        <button type="button" onclick="${set(v + 1)}" aria-label="${esc(label)}: ${v}, +1" title="${esc(label)}" class="chip-add art-card">${picture}${mult ? `<small>×${mult}</small>` : ''}</button>
+        <button type="button" onclick="${set(v + 1)}" aria-label="${esc(label)}: ${v}, +1" title="${esc(label)}" class="chip-add art-card">${picture}${mult ? `<small class="pts">+${mult}</small>` : ''}</button>
         ${v ? `<b aria-hidden="true">${v}</b><button type="button" onclick="${set(v - 1)}" aria-label="${esc(label)} −1" class="chip-sub art-card">${ic('minus', 14)}</button>` : ''}
         ${group === 'spirit' ? `<div class="chip-cap">${label}</div>` : ''}
         ${extra ? `<div class="chip-note">${extra}</div>` : ''}
@@ -557,7 +556,7 @@ const numberBadge = (x, y, n) => `<circle cx="${x}" cy="${y}" r="6" fill="#fffef
 /** แม่น้ำ: โทเคนน้ำต่อกันเป็นสาย มีเลขให้นับทีละโทเคน */
 function riverArt() {
     const cells = [[14, 34], [33.5, 26], [53, 34], [72.5, 26]];
-    return `<svg width="100" height="50" viewBox="0 8 87 36" aria-hidden="true" class="ic">`
+    return `<svg width="100" height="50" viewBox="0 8 87 36" aria-hidden="true" class="ic ic-wide">`
         + cells.map(([x, y]) => hexCell(x, y, 13, 8)).join('')
         + cells.map(([x, y], i) => token(x, y - 3, 'u', 9, 4.5, 4) + numberBadge(x, y - 4, i + 1)).join('')
         + '</svg>';
@@ -663,7 +662,7 @@ function levelTiles([mult, , , , link]) {
         const n = Number(key.slice(-1));
         const tower = key.startsWith('trees') ? ['g', 'bg', 'bbg'][n - 1] : 's'.repeat(n);
         const label = tr()[`level${n}Label`];
-        return chipHtml(towerArt(tower), label, 'counts', key, mult, current().counts[key], label);
+        return chipHtml(towerArt(tower), label, 'counts', key, mult, current().counts[key]);
     }).join('');
 }
 
@@ -680,6 +679,8 @@ const CONDITION_CELLS = {
 };
 
 function conditionArt(type, i, [, colors, size]) {
+    if (type === 'trex') return trexArt();
+    if (type === 'ibong_adarna') type = 'mountain_goat';
     const rule = CONDITION[type]?.[i];
     if (!rule) return spiritArt(colors, size);
     const [min, extra] = rule;
@@ -699,25 +700,31 @@ function conditionArt(type, i, [, colors, size]) {
         + badge);
 }
 
+/** T-Rex แบบบนการ์ด: ลูกบาศก์ใส (วิญญาณ) ติดกับลูกบาศก์ส้ม (สัตว์) มีโซ่เชื่อม */
+function trexArt() {
+    const cube = (x, front, top, side) => cubeBacking(x, 14, 17, 6)
+        + shape(`M${x} 14h17v17h-17z`, front) + shape(`M${x} 14l6-6h17l-6 6z`, top) + shape(`M${x + 17} 14l6-6v17l-6 6z`, side);
+    return `<svg width="56" height="44" viewBox="0 0 56 44" aria-hidden="true" class="ic">`
+        + cube(4, '#e4f3f6', '#f7fcfd', '#c4e0e6') + cube(29, '#f08a1d', '#f7a94f', '#c96d0c')
+        + `<circle cx="27" cy="32" r="8" fill="#fffef9" stroke="${INK}" stroke-width="1.5"/>`
+        + `<g transform="rotate(-40 27 32)" fill="none" stroke="${INK}" stroke-width="1.6"><rect x="21.5" y="30" width="6.5" height="4" rx="2"/><rect x="26" y="30" width="6.5" height="4" rx="2"/></g></svg>`;
+}
+
 function spiritSection(totals) {
     const t = tr();
     const { type } = current().spirit;
     const open = 'onclick="openSpiritPicker()" aria-haspopup="dialog"';
     let body = `<button type="button" ${open} class="next-btn is-dashed">${t.chooseSpiritLabel}</button>`;
     if (type !== 'none') {
-        const custom = type === 'custom';
-        const controls = custom
-            ? row('', t.spiritCustomPointsLabel, 'spirit', 'customPoints')
-            : SPIRITS[type].fields.map((f, i) =>
-                // รองรับปุ่มแยกตามชั้น ถ้าใส่ patch spirit-levels แล้ว
-                typeof isLevelLink === 'function' && isLevelLink(f[4]) ? levelTiles(f)
-                    : row(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
-        // const rules = custom ? '' : SPIRITS[type].fields.map(f => `<span>${fieldLabel(f)}</span>`).join('');
+        const controls = SPIRITS[type].fields.map((f, i) =>
+            // รองรับปุ่มแยกตามชั้น ถ้าใส่ patch spirit-levels แล้ว
+            typeof isLevelLink === 'function' && isLevelLink(f[4]) ? levelTiles(f)
+                : row(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
         body = `<div class="spirit-line">${controls}
     <div class="spirit-info"><b>${spiritName(type)}</b>
         <button type="button" ${open} class="art-card spirit-change">${t.changeLabel}</button></div></div>`;
     }
-    return { id: 'spirit', title: t.spiritTitle, color: '#8aa5b4', icon: 'sparkles', score: totals.spirit, body };
+    return { id: 'spirit', title: t.spiritTitle, color: '#0f9d8a', icon: 'sparkles', score: totals.spirit, body };
 }
 
 function expansionSections(totals) {
@@ -725,7 +732,7 @@ function expansionSections(totals) {
     const list = [];
     if (settings.sanctuariesEnabled) {
         list.push({
-            id: 'sanctuaries', title: t.sanctuariesTitle, color: '#0f969c', icon: 'landmark', score: totals.sanctuaries,
+            id: 'sanctuaries', title: t.sanctuariesTitle, color: '#9a6232', icon: 'landmark', score: totals.sanctuaries,
             body: row(sanctuaryArt(settings.board), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3) + ruleToggle('sanctuaries', t.sanctuaryRule)
         });
     }
@@ -754,11 +761,17 @@ function onPickerKey(e) {
 function openSpiritPicker() {
     const t = tr();
     const { type } = current().spirit;
-    const choice = key => `
-        <button type="button" onclick="chooseSpirit('${key}')" aria-pressed="${type === key}"
-            class="spirit-choice art-card ${type === key ? 'is-on' : ''}"><b>${spiritName(key)}</b>${SPIRITS[key].fields.map(f => `<span>${fieldLabel(f)}</span>`).join('')}</button>`;
-    const rows = CATS.map(cat => `<div class="spirit-row" role="group" aria-label="${esc(catName(cat))}">
-        ${miniToken(TERRAIN[cat].token, catName(cat))}${Object.keys(SPIRITS).filter(key => SPIRITS[key].category === cat).map(choice).join('')}</div>`).join('');
+    const choice = key => {
+        const cat = SPIRITS[key].category;
+        const promo = cat === 'promo'; // T-Rex ไม่มีสีภูมิประเทศ ใช้ลูกบาศก์คู่แทนโทเคน
+        const icon = promo ? trexArt().replace('width="56" height="44"', 'width="30" height="24"')
+            : miniToken(TERRAIN[cat].token, catName(cat));
+        return `<button type="button" onclick="chooseSpirit('${key}')" aria-pressed="${type === key}"
+            class="spirit-choice art-card ${type === key ? 'is-on' : ''}" style="--c:${promo ? '#0f9d8a' : TERRAIN[cat].color}">
+            ${icon}<span class="spirit-text"><b>${spiritName(key)}</b>${SPIRITS[key].fields.map(f => `<span>${fieldLabel(f)}</span>`).join('')}</span></button>`;
+    };
+    // เรียงตามสีภูมิประเทศ แล้วปิดท้ายด้วยตัวที่ไม่มีสี
+    const cards = [...CATS, 'promo'].flatMap(cat => Object.keys(SPIRITS).filter(key => SPIRITS[key].category === cat)).map(choice).join('');
 
     closeSpiritPicker();
     const box = document.createElement('div');
@@ -774,9 +787,7 @@ function openSpiritPicker() {
             <p>${esc(displayName(current(), players.indexOf(current())))}</p>
         </div>
         <div class="modal-body settings-body">
-            <div class="panel">${rows}</div>
-            <button type="button" onclick="chooseSpirit('custom')" aria-pressed="${type === 'custom'}"
-                class="next-btn is-dashed ${type === 'custom' ? 'is-on' : ''}">${t.spiritCustom}</button>
+            <div class="spirit-grid">${cards}</div>
         </div>
         <div class="modal-foot">
             <button type="button" onclick="closeSpiritPicker()" class="btn press btn-primary">${t.closeBtn}</button>
@@ -820,8 +831,8 @@ function renderHeader() {
             ${BOARD_ART[side]()}<b>${t.boards[side]}</b><span>${t.boardTags[side]}</span></button>`).join('');
 
     [
-        ['btn-global-spirits', 'spiritsEnabled', 'sparkles', t.spiritTitle, '#8aa5b4'],
-        ['btn-global-sanctuaries', 'sanctuariesEnabled', 'landmark', t.sanctuariesTitle, '#0f969c'],
+        ['btn-global-spirits', 'spiritsEnabled', 'sparkles', t.spiritTitle, '#0f9d8a'],
+        ['btn-global-sanctuaries', 'sanctuariesEnabled', 'landmark', t.sanctuariesTitle, '#9a6232'],
         ['btn-global-whispers', 'whispersEnabled', 'ear', t.whispersTitle, '#7e46c4']
     ].forEach(([id, key, icon, label, color]) => {
         const btn = $(id);
