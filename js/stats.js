@@ -19,7 +19,7 @@ function cleanGame(g) {
     if (!/^[\w-]+$/.test(g?.id) || !BOARDS.includes(g.board) || isNaN(Date.parse(g.at))) return null;
     if (!Array.isArray(g.players) || !g.players.length) return null;
     const players = g.players.slice(0, MAX_PLAYERS).map(p => ({
-        name: String(p?.name || '?'), isWinner: !!p?.isWinner, total: int(p?.total), cubes: int(p?.cubes),
+        name: String(p?.name || '?'), ...(p?.pid && p.pid !== 'undefined' && /^[\w-]+$/.test(p.pid) ? { pid: String(p.pid) } : {}), isWinner: !!p?.isWinner, total: int(p?.total), cubes: int(p?.cubes),
         spiritType: SPIRITS[p?.spiritType] || p?.spiritType === 'custom' ? p.spiritType : 'none',
         base: ints(p?.base, CATS), ...ints(p, EXTRA_CATS),
         // แต้มของการ์ดสัตว์แต่ละใบ เกมที่บันทึกไว้ก่อนหน้านี้ไม่มี
@@ -77,7 +77,7 @@ function updateSaveButton(entries) {
 }
 
 /** บันทึกคะแนนพร้อมการตั้งค่าของเกมนี้ */
-function saveGame() {
+function saveGame(quiet) {
     const entries = summaryEntries();
     const old = savedGame();
     const game = cleanGame({
@@ -85,13 +85,13 @@ function saveGame() {
         at: old?.at || new Date().toISOString(),
         board: settings.board,
         settings,
-        players: entries.map((e, i) => ({ ...e, spiritType: players[i].spirit.type, animalCards: players[i].animals }))
+        players: entries.map((e, i) => ({ ...e, pid: pidFor(players[i].name), spiritType: players[i].spirit.type, animalCards: players[i].animals }))
     });
     stats.current = game.id;
     stats.games = [game, ...stats.games.filter(g => g.id !== game.id)].sort((a, b) => b.at.localeCompare(a.at));
     if (!persistStats()) return;
     updateSaveButton(entries);
-    showToast(tr().toastGameSaved, { label: tr().statsBtn, onClick: () => { modal('summary-modal', false); openStats(); } });
+    if (quiet !== true) showToast(tr().toastGameSaved, { label: tr().statsBtn, onClick: () => { modal('summary-modal', false); openStats(); } });
 }
 
 function newGame() {
@@ -579,6 +579,7 @@ function detailHtml(game) {
         </div>
         <div class="actions">
             <button type="button" onclick="deleteGame('${game.id}')" class="btn art-card btn-remove">${t.deleteGameBtn}</button>
+            ${game.id === stats.current ? '' : `<button type="button" onclick="editGame('${game.id}')" class="btn art-card">${lang === 'th' ? 'แก้ไข' : 'Edit'}</button>`}
             <button type="button" onclick="shareGame('${game.id}')" class="btn press btn-primary">${t.shareBtn}</button>
         </div>`;
 }

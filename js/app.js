@@ -84,7 +84,8 @@ function makePlayer(n, raw) {
 
 function saveData() {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ lang, globalSettings: settings, players, activeMobilePlayerId: activeId }));
+        const raw = JSON.stringify({ lang, globalSettings: settings, players, activeMobilePlayerId: activeId });
+        localStorage.setItem(STORAGE_KEY, raw);
     } catch (e) {
         showToast(tr().toastSaveError);
     }
@@ -302,6 +303,7 @@ function askReset(side) {
 function confirmReset() {
     modal('reset-modal', false);
     if (pendingBoard) return setBoard(pendingBoard, true);
+    autoSave();
     resetScores();
     saveAndRender();
     showToast(tr().toastResetDone);
@@ -316,6 +318,7 @@ function setBoard(side, confirmed) {
     if (settings.board === side) return;
     if (!confirmed && players.some(hasScoreData)) return askReset(side);
 
+    autoSave();
     const snapshot = JSON.stringify({ board: settings.board, players, record: stats.current });
     settings.board = side;
     resetScores();
@@ -717,9 +720,9 @@ function spiritSection(totals) {
     let body = `<button type="button" ${open} class="next-btn is-dashed">${t.chooseSpiritLabel}</button>`;
     if (type !== 'none') {
         const controls = SPIRITS[type].fields.map((f, i) =>
-            // รองรับปุ่มแยกตามชั้น ถ้าใส่ patch spirit-levels แล้ว
-            typeof isLevelLink === 'function' && isLevelLink(f[4]) ? levelTiles(f)
-                : row(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
+                // รองรับปุ่มแยกตามชั้น ถ้าใส่ patch spirit-levels แล้ว
+                typeof isLevelLink === 'function' && isLevelLink(f[4]) ? levelTiles(f)
+                    : row(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
         body = `<div class="spirit-line">${controls}
     <div class="spirit-info"><b>${spiritName(type)}</b>
         <button type="button" ${open} class="art-card spirit-change">${t.changeLabel}</button></div></div>`;
@@ -847,7 +850,7 @@ function renderTabs() {
     const tabs = players.map((p, i) => {
         const on = p === current();
         if (on && editingName) {
-            return `<input id="tab-name" value="${esc(p.name)}" aria-label="${esc(t.playerNamePlaceholder)}" class="tab art-card name-input"
+            return `<input id="tab-name" list="name-list" maxlength="30" value="${esc(p.name)}" aria-label="${esc(t.playerNamePlaceholder)}" class="tab art-card name-input"
                 oninput="current().name=this.value;saveData()" onkeydown="if(event.key==='Enter')this.blur()"
                 onblur="editingName=false;setTimeout(renderTabs,150)" />`;
         }
