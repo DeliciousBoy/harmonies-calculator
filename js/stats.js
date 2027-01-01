@@ -120,8 +120,26 @@ function startNewRecord() {
 
 const noFilters = () => ({ board: 'all', count: 'all', time: 'all', spiritsEnabled: 0, sanctuariesEnabled: 0, whispersEnabled: 0 });
 
+// เกม solo กับเกมกลุ่มแยกกันทุกหน้า ไม่นำคะแนนมาเฉลี่ยรวมกัน
+const isSolo = g => g.players.length === 1;
+const modeGames = solo => stats.games.filter(g => isSolo(g) === solo);
+
+function defaultMode() {
+    const saved = savedGame();
+    if (saved) return isSolo(saved) ? 'solo' : 'group';
+    const wanted = players.length === 1 ? 'solo' : 'group';
+    if (modeGames(wanted === 'solo').length || !stats.games.length) return wanted;
+    return wanted === 'solo' ? 'group' : 'solo';
+}
+
+function setMode(mode) {
+    statsView.filters.count = 'all';
+    statsView.hidden.clear();
+    setStats('mode', mode);
+}
+
 function openStats() {
-    statsView = { tab: 'overview', gameId: null, sub: 'one', open: new Set(), filtersOpen: false, hidden: new Set(), filters: noFilters() };
+    statsView = { mode: defaultMode(), tab: 'overview', gameId: null, sub: 'one', open: new Set(), filtersOpen: false, hidden: new Set(), filters: noFilters() };
     renderStats();
     modal('stats-modal', true);
     $('stats-body').scrollTop = 0;
@@ -168,9 +186,8 @@ function allPeople() {
 function filterGames() {
     const f = statsView.filters;
     const since = Date.now() - f.time * 24 * 60 * 60 * 1000;
-    return stats.games.filter(g => (f.board === 'all' || g.board === f.board)
-        // "ทั้งหมด" ไม่รวมเกม solo ถ้ามีเกมหลายคนอยู่
-        && (f.count === 'all' ? g.players.length > 1 || !stats.games.some(x => x.players.length > 1) : g.players.length === f.count)
+    return modeGames(statsView.mode === 'solo').filter(g => (f.board === 'all' || g.board === f.board)
+        && (f.count === 'all' || g.players.length === f.count)
         && (f.time === 'all' || Date.parse(g.at) >= since)
         && MODULES.every(key => !f[key] || g.settings[key] === (f[key] === 1)));
 }
@@ -213,7 +230,7 @@ function filterHtml(shownCount) {
         <div class="f-panel art-card">
             ${line(ic('settings', 15), t.filterBoard, option('board', 'all', t.filterAll)
         + BOARDS.map(side => option('board', side, `${BOARD_ART[side]()}${side}`, t.boards[side])).join(''))}
-            ${line(ic('users', 15), t.filterPlayers, option('count', 'all', t.filterAll) + [1, 2, 3, 4].map(n => option('count', n, n)).join(''))}
+            ${statsView.mode === 'solo' ? '' : line(ic('users', 15), t.filterPlayers, option('count', 'all', t.filterAll) + [2, 3, 4].map(n => option('count', n, n)).join(''))}
             ${line(ic('calendar', 15), t.filterTime, option('time', 'all', t.filterAll) + [30, 90].map(n => option('time', n, fill(t.filterDays, { n }))).join(''))}
             ${MODULES.map(key => line(`<i style="background:${MODULE_COLOR[key]}">${ic(MODULE_ICON[key], 13)}</i>`, moduleName(key),
             option(key, 0, t.filterAll) + option(key, 1, t.filterUsed) + option(key, 2, t.filterUnused))).join('')}
@@ -229,7 +246,7 @@ function filterHtml(shownCount) {
                 ${withIcon('sliders', t.filterTitle)}${chosen.length ? `<b>${chosen.length}</b>` : ''}
             </button>
             <div class="f-chips">${chips}</div>
-            <span class="f-count">${fill(t.filterResult, { n: shownCount, total: stats.games.length })}</span>
+            <span class="f-count">${fill(t.filterResult, { n: shownCount, total: modeGames(statsView.mode === 'solo').length })}</span>
             ${panel}
         </div>`;
 }
@@ -318,7 +335,9 @@ function overviewHtml(games, people) {
         [t.tileGames, games.length, gameDate(games[0].at)],
         [t.tileBest, best.total, `${esc(best.name)} · ${gameDate(best.game.at)}`],
         [t.tileAverage, Math.round(avg(rows.map(r => r.total))), t.tileAverageSub],
-        [t.tileMargin, margins.length ? one(avg(margins)) : '–', t.tileMarginSub]
+        statsView.mode === 'solo'
+            ? [lang === 'th' ? 'ดวงอาทิตย์เฉลี่ย' : 'Average suns', one(avg(games.map(g => sunsFor(g.players[0].total, g.board, g.players[0].spiritType)))), '☀']
+            : [t.tileMargin, margins.length ? one(avg(margins)) : '–', t.tileMarginSub]
     ];
     const ratios = people.map(person => {
         const played = person.rows.filter(r => r.result);
@@ -423,16 +442,17 @@ function playerHtml(person, games, keys, board) {
     const totals = rows.map(r => r.total);
     const recent = avg(totals.slice(0, 5));
 
+    const solo = statsView.mode === 'solo';
     const tiles = [
-        [t.tileGames, rows.length, fill(t.winRateSub, { p: winRate(rows) })],
+        [t.tileGames, rows.length, solo ? 'Solo' : fill(t.winRateSub, { p: winRate(rows) })],
         [t.tileAverage, Math.round(person.total), fill(t.rangeSub, { low: Math.min(...totals), high: Math.max(...totals) })]
     ];
     if (rows.length > 5) tiles.push([t.formLabel, Math.round(recent), fill(t.formSub, { d: signed(recent - person.total) })]);
 
     const styles = groupRows(rows, r => playStyle(r, r.game, base));
     const few = list => (list.length < 3 ? `<small>${t.fewGames}</small>` : '');
-    const styleTable = miniTable([t.styleHead, t.tileGames, t.tileAverage, t.ratioWin], styles.map(({ key, list, total }) =>
-        [`${styleDot(key)}${styleName(key, board)}${few(list)}`, list.length, Math.round(total), winRate(list)]));
+    const styleTable = miniTable([t.styleHead, t.tileGames, t.tileAverage, ...(solo ? [] : [t.ratioWin])], styles.map(({ key, list, total }) =>
+        [`${styleDot(key)}${styleName(key, board)}${few(list)}`, list.length, Math.round(total), ...(solo ? [] : [winRate(list)])]));
 
     const spirits = groupRows(rows.filter(r => r.spiritType !== 'none'), r => r.spiritType);
     const spiritTable = spirits.length && miniTable([t.spiritHead, t.tileGames, t.spiritPointsHead, t.tileAverage], spirits.map(({ key, list, total }) =>
@@ -561,7 +581,8 @@ function detailHtml(game) {
     const keys = usedCats([game]);
     const bars = game.players.map(p => ({ name: p.name, values: Object.fromEntries(keys.map(k => [k, catValue(p, k)])), total: p.total }));
     // เทียบกับค่าเฉลี่ยเกมอื่นของคนเดียวกัน
-    const usual = game.players.map(p => stats.games.filter(g => g.id !== game.id)
+    const peers = modeGames(isSolo(game));
+    const usual = game.players.map(p => peers.filter(g => g.id !== game.id)
         .flatMap(g => g.players.filter(x => nameKey(x.name) === nameKey(p.name))));
     const diffCell = (value, others, read) => {
         if (!others.length) return '<td>–</td>';
@@ -576,7 +597,7 @@ function detailHtml(game) {
             <tfoot><tr><th scope="row">${t.sheetTotal}</th>${game.players.map((p, i) => diffCell(p.total, usual[i], x => x.total)).join('')}</tr></tfoot>
         </table>`);
 
-    const base = groupAverages(stats.games.filter(g => g.board === game.board), keys);
+    const base = groupAverages(peers.filter(g => g.board === game.board), keys);
     const story = card(t.storyTitle, miniTable([t.playerHead, t.styleHead, t.spiritHead], game.players.map(p => {
         const key = playStyle(p, game, base);
         return [esc(p.name), `${styleDot(key)}${styleName(key, game.board)}`,
@@ -612,7 +633,9 @@ function renderStats() {
         </div>`;
     if (!stats.games.length) return void ($('stats-body').innerHTML = `<p class="sec-note">${t.statsEmpty}</p>${dataButtons}`);
 
-    const { tab, hidden } = statsView;
+    const { tab, hidden, mode } = statsView;
+    const modes = `<div class="seg">${[['group', lang === 'th' ? 'เล่นกลุ่ม' : 'Group'], ['solo', 'Solo']]
+        .map(([id, label]) => `<button type="button" data-f="mode-${id}" onclick="setMode('${id}')" aria-pressed="${mode === id}">${label}</button>`).join('')}</div>`;
     const games = filterGames();
     const everyone = allPeople();
     const present = peopleStats(games, everyone);
@@ -621,7 +644,8 @@ function renderStats() {
     const board = boards.size === 1 ? [...boards][0] : boards.has('B') ? null : 'A';
 
     let body = `<p class="sec-note">${t.filterEmpty}</p>`;
-    if (games.length && tab === 'history') body = historyHtml(games);
+    if (!modeGames(mode === 'solo').length) body = `<p class="sec-note">${t.statsEmpty}</p>`;
+    else if (games.length && tab === 'history') body = historyHtml(games);
     else if (games.length && tab === 'players') body = analysisHtml(games, present, everyone, board);
     else if (games.length && !shown.length) body = `<p class="sec-note">${t.noPeople}</p>`;
     else if (games.length) body = overviewHtml(games, shown);
@@ -633,7 +657,7 @@ function renderStats() {
     const focused = document.activeElement?.dataset?.f;
     const scrolled = $('stats-body').querySelector('.f-panel')?.scrollTop;
     $('stats-body').innerHTML = `
-        <div class="stats-top"><div class="seg">${[['overview', t.tabOverview], ['players', t.tabAnalysis], ['history', t.tabHistory]]
+        <div class="stats-top">${modes}<div class="seg">${[['overview', t.tabOverview], ['players', t.tabAnalysis], ['history', t.tabHistory]]
             .map(([id, label]) => `<button type="button" onclick="setStats('tab','${id}')" aria-pressed="${tab === id}">${label}</button>`).join('')}</div></div>
         ${filterHtml(games.length)}${people}
         ${boards.size > 1 && tab !== 'history' ? `<p class="sec-note">${t.mixedBoards}</p>` : ''}

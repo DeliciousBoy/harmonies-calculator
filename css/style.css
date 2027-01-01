@@ -2494,3 +2494,46 @@ main.page {
 .chip-add:has(.tower-pair) {
     min-width: 136px;
 }
+
+#stats-body>.stats-top>.seg+.seg {
+    margin-top: .5rem;
+}
+
+/* ปุ่มผู้เล่นและข้อมูลในหน้าตั้งค่า */
+.settings-body>.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    min-height: 48px;
+}
+
+/* ปุ่มลบชื่อ: ขนาดพอดีไอคอน ไม่กินความกว้างของช่องชื่อ */
+.person-row .btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+}
+
+/* แถวชื่อเดิมและป้าย Solo ใต้แท็บ */
+#name-picks {
+    align-items: center;
+    margin-bottom: .75rem;
+}
+
+#name-picks:empty {
+    display: none;
+}
+
+#name-picks .sec-note {
+    margin: 0;
+}
+
+/* แถบเล่นกลุ่ม/Solo มีแค่สองปุ่ม */
+#stats-body>.stats-top>.seg:first-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}

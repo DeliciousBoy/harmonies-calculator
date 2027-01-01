@@ -164,13 +164,32 @@ function toggleLanguage() {
     saveAndRender();
 }
 
+/** รายชื่อผู้เล่นจะเปลี่ยน: เก็บเกมที่บันทึกแล้วไว้ตามเดิม แล้วแยกกระดานนี้ออกจากรายการนั้น
+ *  คืนฟังก์ชันที่ต้องเรียกหลังเปลี่ยนรายชื่อ ซึ่งคืนฟังก์ชันสำหรับเลิกทำ */
+function detachRecord() {
+    if (!savedGame()) return () => () => { };
+    autoSave(); // เก็บคะแนนล่าสุดพร้อมผู้เล่นชุดเดิมก่อน
+    const { current, skip } = stats;
+    return () => {
+        stats.current = null;
+        stats.skip = scoreKey(); // ถ้าคะแนนไม่เปลี่ยน ตอนรีเซ็ตจะไม่บันทึกซ้ำ
+        persistStats();
+        return () => {
+            Object.assign(stats, { current, skip });
+            persistStats();
+        };
+    };
+}
+
 function addPlayer() {
     if (players.length >= MAX_PLAYERS) return;
     // ใช้เลขที่ยังว่าง กันชื่อซ้ำหลังลบแล้วเพิ่มใหม่
     const used = new Set(players.map(p => p.name));
     let n = 1;
     while (Object.values(I18N).some(t => used.has(t.defaultPlayerPrefix + n))) n++;
+    const detach = detachRecord();
     players.push(makePlayer(n));
+    detach();
     activeId = players[players.length - 1].id;
     saveAndRender();
 }
@@ -179,12 +198,16 @@ function removePlayer() {
     if (players.length <= 1) return showToast(tr().toastMinPlayers);
     const removed = current();
     const at = players.indexOf(removed);
+    if (hasScoreData(removed) && !confirm(P(`ลบ “${displayName(removed, at)}” และคะแนนที่กรอกไว้?`, `Remove “${displayName(removed, at)}” and their scores?`))) return;
+    const detach = detachRecord();
     players.splice(at, 1);
-    activeId = players[0].id;
+    const reattach = detach();
+    activeId = players[Math.min(at, players.length - 1)].id;
     saveAndRender();
     showUndo(tr().toastPlayerRemoved, () => {
         if (players.length >= MAX_PLAYERS) return showToast(tr().toastUndoFull);
         players.splice(at, 0, removed);
+        reattach();
         activeId = removed.id;
         saveAndRender();
     });
@@ -782,6 +805,7 @@ function renderTabs() {
     const del = players.length > 1
         ? `<button type="button" onclick="removePlayer()" aria-label="${esc(t.removeBtn)}" class="tab art-card btn-remove tab-del">${ic('trash-2')}</button>` : '';
     $('player-tabs-bar').innerHTML = tabs + add + del;
+    if (typeof renderNamePicks === 'function') renderNamePicks();
 }
 
 /** ประแจที่มุมการ์ด (กติกาเปลี่ยน) และบนกระดาน D มีช่องแห้ง = 0 ใต้ชื่อหมวด */
@@ -867,20 +891,27 @@ const SUN_BOARD = { A: 1, B: 0 };
 // ไม่ใช้วิญญาณ 2, วิญญาณที่นับเป็นกลุ่ม 1, วิญญาณที่นับจำนวนชิ้น 0 (คู่มือหน้า 10-11)
 const SUN_SPIRIT = { dragonfly: 1, cat: 1, crane: 1, butterfly: 1, lion: 1, turtle: 0, mountain_goat: 0, ibong_adarna: 0, marmot: 0, deer: 0, owl: 0 };
 
+function sunsFor(total, boardSide, type) {
+    const spirit = type === 'none' ? 2 : SUN_SPIRIT[type];
+    return SUN_STEPS.filter(n => total >= n).length + (SUN_BOARD[boardSide] || 0) + (spirit || 0);
+}
+
 function soloHtml(total) {
     const t = tr();
+    if (!total) return `<p class="sheet-result" role="status">${t.noScoreStatus}</p>`;
     const type = players[0].spirit.type;
-    const board = SUN_BOARD[settings.board];
     const spirit = type === 'none' ? 2 : SUN_SPIRIT[type];
-    const suns = SUN_STEPS.filter(n => total >= n).length + (board || 0) + (spirit || 0);
+    const suns = sunsFor(total, settings.board, type);
     const old = stats.games.filter(g => g.id !== stats.current && g.players.length === 1
-        && g.board === settings.board && g.players[0].spiritType === type).map(g => g.players[0].total);
+        && nameKey(g.players[0].name) === nameKey(displayName(players[0], 0))
+        && g.board === settings.board && g.players[0].spiritType === type
+        && ['sanctuariesEnabled', 'whispersEnabled'].every(key => g.settings[key] === settings[key])).map(g => g.players[0].total);
     const best = old.length ? Math.max(...old) : null;
     const notes = [
         best === null ? '' : total > best ? fill(t.soloRecord, { n: best }) : fill(t.soloBest, { n: best }),
         spirit === undefined ? t.soloNoSpirit : ''
     ].filter(Boolean);
-    return `<p class="sheet-result" role="status">Solo · ☀ ${suns}</p>
+    return `<p class="sheet-result" role="status">Solo · ${P(`ได้ดวงอาทิตย์ ${suns} ดวง`, `${suns} suns`)} ☀</p>
         ${notes.map(n => `<p class="sec-note">${n}</p>`).join('')}`;
 }
 

@@ -40,6 +40,35 @@ function renamePerson(id, value) {
     savePeople(); persistStats(); saveAndRender(); fillNameList(); openData();
 }
 
+const gamesOf = id => stats.games.filter(g => g.players.some(p => p.pid === id)).length;
+
+/** ลบได้เฉพาะชื่อที่ไม่มีประวัติ (ชื่อที่มีเกมจะถูกสร้างกลับจากประวัติอยู่ดี) */
+function deletePerson(id) {
+    if (gamesOf(id)) return;
+    people = people.filter(x => x.id !== id);
+    savePeople(); fillNameList(); renderTabs(); openData();
+}
+
+/** ใต้แท็บ: ป้ายโหมด solo และปุ่มชื่อเดิมให้แตะ เมื่อผู้เล่นที่เลือกยังใช้ชื่อตั้งต้นและไม่มีคะแนน */
+function renderNamePicks() {
+    let box = $('name-picks');
+    if (!box) $('player-tabs-bar').after(box = Object.assign(document.createElement('div'), { id: 'name-picks', className: 'chip-row' }));
+    const p = current();
+    const taken = new Set(players.map(x => nameKey(x.name)));
+    const free = isDefaultName(p.name) && !hasScoreData(p)
+        ? people.filter(x => !taken.has(nameKey(x.name))).sort((a, b) => gamesOf(b.id) - gamesOf(a.id)).slice(0, 6) : [];
+    box.innerHTML = (players.length === 1 ? `<span class="sec-note">${P('โหมด Solo', 'Solo mode')}</span>` : '')
+        + free.map(x => `<button type="button" class="person art-card" onclick="pickName('${x.id}')">${esc(x.name)}</button>`).join('');
+}
+
+function pickName(id) {
+    const person = people.find(x => x.id === id);
+    if (!person) return;
+    editingName = false;
+    current().name = person.name;
+    saveAndRender();
+}
+
 function fillNameList() {
     let list = document.getElementById('name-list');
     if (!list) document.body.append(list = Object.assign(document.createElement('datalist'), { id: 'name-list' }));
@@ -57,7 +86,8 @@ function openData() {
     const last = localStorage.getItem(BACKUP_KEY);
     const rows = people.map(x => `<label class="person-row">
         <input value="${esc(x.name)}" maxlength="30" aria-label="${P('ชื่อผู้เล่น', 'Player name')}" onchange="renamePerson('${x.id}', this.value)">
-        <span>${stats.games.filter(g => g.players.some(p => p.pid === x.id)).length} ${P('เกม', 'games')}</span></label>`).join('')
+        <span>${gamesOf(x.id)} ${P('เกม', 'games')}</span>${gamesOf(x.id) ? '' : `
+        <button type="button" class="btn art-card btn-remove" onclick="deletePerson('${x.id}')" aria-label="${P('ลบชื่อ', 'Delete name')}">${ic('trash-2')}</button>`}</label>`).join('')
         || `<p>${P('บันทึกเกมแรกแล้วรายชื่อจะขึ้นที่นี่', 'Names appear after your first saved game')}</p>`;
     const box = document.createElement('div');
     box.id = 'data-modal';
@@ -132,6 +162,7 @@ function linkGames() {
 
 linkGames();
 fillNameList();
+renderTabs();
 // สองแท็บ: เมื่ออีกแท็บบันทึก ให้โหลดใหม่ จะได้ไม่เขียนทับกัน
 addEventListener('storage', e => { if ([STORAGE_KEY, STATS_KEY, PEOPLE_KEY].includes(e.key)) location.reload(); });
 navigator.storage?.persist?.();

@@ -105,7 +105,7 @@ const TEXT = {
     coWinnerBadge: ['ชนะร่วมกัน', 'Co-Winner'],
     noScoreStatus: ['ยังไม่เริ่มนับคะแนน', 'No Scores Entered'],
     soloRecord: ['สถิติใหม่! เดิม {n} แต้ม', 'New record! Previous: {n} pts'],
-    soloBest: ['สถิติเดิมของกระดานและวิญญาณนี้ {n} แต้ม', 'Best with this board and spirit: {n} pts'],
+    soloBest: ['สถิติเดิมของคุณในการตั้งค่านี้ {n} แต้ม', 'Your best with this setup: {n} pts'],
     soloNoSpirit: ['ยังไม่รวมโบนัสของวิญญาณใบนี้', 'This spirit\'s bonus is not included yet'],
     tiebreakerTitle: ['กรณีคะแนนเท่ากัน', 'Tiebreaker'],
     tiebreakerDesc: ['ใครวางลูกบาศก์สัตว์บนกระดานมากกว่าชนะ ถ้ายังเท่ากัน ชนะร่วมกัน', 'Most Animal cubes on the board wins. Still tied: shared victory.'],
