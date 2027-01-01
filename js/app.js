@@ -97,6 +97,7 @@ function loadData() {
     let data = null;
     try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { /* ข้อมูลเสีย: เริ่มใหม่ */ }
     lang = data?.lang === 'en' ? 'en' : 'th';
+    document.documentElement.lang = lang;
     const saved = Array.isArray(data?.players) && data.players.length ? data.players.slice(0, MAX_PLAYERS) : [null, null];
     players = saved.map((raw, i) => makePlayer(i + 1, raw));
 
@@ -194,7 +195,7 @@ function removePlayer() {
     activeId = players[0].id;
     saveAndRender();
     showUndo(tr().toastPlayerRemoved, () => {
-        if (players.length >= MAX_PLAYERS) return;
+        if (players.length >= MAX_PLAYERS) return showToast(tr().toastUndoFull);
         players.splice(at, 0, removed);
         activeId = removed.id;
         saveAndRender();
@@ -457,8 +458,6 @@ function toggleAnimalPad() {
     renderPlayers();
 }
 
-const note = text => `<p class="sec-note">${text}</p>`;
-
 function ruleToggle(id, text) {
     return `<span class="rule-wrap"><button type="button" onclick="this.focus()" aria-describedby="rule-${id}" class="rule-btn">ⓘ ${tr().ruleLabel}</button>
         <span id="rule-${id}" role="tooltip" class="rule-bubble">${text}</span></span>`;
@@ -502,10 +501,8 @@ function islandsArt() {
 }
 
 function waterPicker() {
-    const t = tr();
     const islands = settings.board === 'B';
-    return note(islands ? t.islandsCountLabel : t.riverQuestion)
-        + `<div class="tiles-row">${tile(islands ? islandsArt() : riverArt(), catName('water'), 'counts', 'water', islands ? 5 : 0)}</div>`;
+    return `<div class="tiles-row">${tile(islands ? islandsArt() : riverArt(), catName('water'), 'counts', 'water', islands ? 5 : 0)}</div>`;
 }
 
 /* ===== เนื้อหาของแต่ละหมวด ===== */
@@ -920,6 +917,19 @@ document.addEventListener('click', e => {
     }
 }, true);
 
+// Esc ปิดหน้าต่างบนสุดทีละชั้น (หน้าเลือกวิญญาณและแผงตัวกรองมีตัวจัดการของตัวเอง)
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || $('spirit-picker')) return;
+    const isOpen = id => !$(id).classList.contains('hidden');
+    const added = $('edit-modal') || $('data-modal');
+    if (isOpen('reset-modal')) modal('reset-modal', false);
+    else if (added) added.remove();
+    else if (animalPadOpen) toggleAnimalPad();
+    else if (isOpen('stats-modal')) { if (!statsView.filtersOpen) modal('stats-modal', false); }
+    else if (isOpen('summary-modal')) modal('summary-modal', false);
+    else modal('settings-modal', false);
+});
+
 // สั่น + ยุบปุ่มตอนแตะ
 document.addEventListener('pointerdown', e => {
     const el = e.target.closest('button.art-card, button.press');
@@ -935,5 +945,4 @@ document.addEventListener('pointerdown', e => {
 });
 
 loadData();
-document.documentElement.lang = lang;
 renderAll();

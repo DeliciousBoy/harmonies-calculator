@@ -46,7 +46,11 @@ function persistStats() {
     }
 }
 
-const nameKey = name => name.trim().toLowerCase();
+/** เลขของชื่อตั้งต้น: "ผู้เล่น 1" และ "Player 1" คือคนเดียวกัน */
+const defaultNumber = name => Object.values(I18N)
+    .map(t => name.trim().match(new RegExp(`^${t.defaultPlayerPrefix.trim()}\\s*(\\d+)$`, 'i'))?.[1]).find(Boolean);
+const nameKey = name => (defaultNumber(name) ? `#${defaultNumber(name)}` : name.trim().toLowerCase());
+const shownName = name => (defaultNumber(name) ? tr().defaultPlayerPrefix + defaultNumber(name) : name);
 const avg = list => (list.length ? list.reduce((s, n) => s + n, 0) / list.length : 0);
 const one = n => String(Math.round(n * 10) / 10);
 const signed = n => (Math.round(n * 10) > 0 ? '+' : '') + one(n);
@@ -155,7 +159,7 @@ function allPeople() {
     const people = new Map();
     [...stats.games].reverse().forEach(g => g.players.forEach(p => {
         const key = nameKey(p.name);
-        if (!people.has(key)) people.set(key, { key, name: p.name, games: 0, style: PLAYER_STYLES[people.size % PLAYER_STYLES.length] });
+        if (!people.has(key)) people.set(key, { key, name: shownName(p.name), games: 0, style: PLAYER_STYLES[people.size % PLAYER_STYLES.length] });
         people.get(key).games++;
     }));
     return [...people.values()].sort((a, b) => b.games - a.games);
@@ -462,7 +466,7 @@ function playerHtml(person, games, keys, board) {
     rows.forEach(r => r.game.players.forEach(p => {
         const key = nameKey(p.name);
         if (key === person.key) return;
-        const rival = rivals.get(key) || { name: p.name, win: 0, draw: 0, loss: 0, gap: [] };
+        const rival = rivals.get(key) || { name: shownName(p.name), win: 0, draw: 0, loss: 0, gap: [] };
         const edge = r.total - p.total || r.cubes - p.cubes; // คะแนนเท่ากันตัดสินด้วยลูกบาศก์สัตว์
         rival[edge > 0 ? 'win' : edge < 0 ? 'loss' : 'draw']++;
         rival.gap.push(r.total - p.total);
