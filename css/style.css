@@ -466,12 +466,7 @@ footer .page {
     border: 1px dashed var(--ink);
 }
 
-.rule-btn {
-    align-self: flex-start;
-    min-height: 32px;
-    font-size: .75rem;
-    color: var(--muted);
-}
+
 
 .chip-row {
     display: flex;
@@ -703,19 +698,10 @@ footer .page {
 }
 
 .board-choice svg {
-    width: 48px;
-    height: 52px;
-}
-
-.board-choice span {
-    font-size: .75rem;
-    color: var(--muted);
-}
-
-#ui-global-board-hint {
-    font-size: .8125rem;
-    line-height: 1.625;
-    color: var(--muted);
+    width: 76px;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 200 / 170;
 }
 
 .switch-list {
@@ -1139,8 +1125,8 @@ footer .page {
 }
 
 .f-seg svg {
-    width: 24px;
-    height: 26px;
+    width: 32px;
+    height: 27px;
 }
 
 .f-seg [aria-pressed="true"] {
@@ -1842,10 +1828,7 @@ main.page {
     flex-basis: 100%;
 }
 
-.score-rows .rule-btn {
-    margin-left: auto;
-    align-self: center;
-}
+
 
 .score-side .sec {
     border: 0;
@@ -2029,15 +2012,9 @@ main.page {
     min-height: 80px;
 }
 
-.score-rows .rule-btn {
-    font-size: 0;
-    min-width: 32px;
-}
 
-.score-rows .rule-btn::before {
-    content: "ⓘ";
-    font-size: .875rem;
-}
+
+
 
 .score-side {
     display: grid;
@@ -2173,53 +2150,14 @@ main.page {
     overflow: visible;
 }
 
-.rule-wrap {
-    position: relative;
-    display: inline-flex;
-    margin-left: auto;
-    align-self: center;
-}
 
-.rule-bubble {
-    position: absolute;
-    right: -6px;
-    bottom: calc(100% + 10px);
-    z-index: 30;
-    width: max-content;
-    max-width: min(260px, 70vw);
-    padding: .5rem .75rem;
-    border: 1.5px solid #2b2b2b;
-    border-radius: 12px;
-    background: var(--paper);
-    box-shadow: 3px 3px 0 rgb(0 0 0 / .15);
-    font-size: .8rem;
-    line-height: 1.6;
-    text-align: left;
-    visibility: hidden;
-}
 
-.rule-bubble::after {
-    content: "";
-    position: absolute;
-    right: 16px;
-    bottom: -6px;
-    width: 10px;
-    height: 10px;
-    border: solid #2b2b2b;
-    border-width: 0 1.5px 1.5px 0;
-    background: var(--paper);
-    transform: rotate(45deg);
-}
 
-.rule-btn:focus+.rule-bubble {
-    visibility: visible;
-}
 
-@media (hover: hover) {
-    .rule-wrap:hover .rule-bubble {
-        visibility: visible;
-    }
-}
+
+
+
+
 
 /* มือถือ: ช่องแห้งอยู่แถวหัวการ์ด และเว้นที่ให้ประแจไม่ทับคะแนน */
 @media (max-width: 639px) {
@@ -2330,22 +2268,14 @@ main.page {
 }
 
 #settings-modal .board-choice svg {
-    width: 40px;
-    height: 42px;
+    width: 72px;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 200 / 170;
 }
 
 #settings-modal .board-choice b {
     font-size: .8125rem;
-}
-
-#settings-modal .board-choice span {
-    font-size: .6875rem;
-}
-
-#settings-modal #ui-global-board-hint {
-    margin: .375rem 0 0;
-    font-size: .75rem;
-    color: var(--muted);
 }
 
 #settings-modal .switch-list {
@@ -2375,31 +2305,13 @@ main.page {
 }
 
 #settings-modal .switch {
-    display: none;
+    margin-top: auto;
 }
 
 #settings-modal .switch-row[aria-checked="true"] {
     background: color-mix(in srgb, var(--c) 18%, var(--paper));
     border-color: var(--c);
     box-shadow: inset 0 0 0 1px var(--c);
-}
-
-#settings-modal .switch-row[aria-checked="true"] .switch-label::after {
-    content: "✓ เปิด";
-    font-weight: 800;
-}
-
-#settings-modal .switch-row[aria-checked="false"] .switch-label::after {
-    content: "ปิด";
-    color: var(--muted);
-}
-
-html[lang="en"] #settings-modal .switch-row[aria-checked="true"] .switch-label::after {
-    content: "✓ On";
-}
-
-html[lang="en"] #settings-modal .switch-row[aria-checked="false"] .switch-label::after {
-    content: "Off";
 }
 
 #settings-modal .modal-foot {

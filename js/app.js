@@ -147,7 +147,7 @@ function calcTotals(p) {
         mountains: levelSum('mountains'),
         fields: c.fieldGroups * M.fields,
         buildings: c.buildings * M.buildings,
-        water: settings.board === 'B' ? c.water * 5 : riverScore(c.water)
+        water: settings.board === 'B' ? Math.max(c.water, 1) * 5 : riverScore(c.water)
     };
     const spirit = (SPIRITS[p.spirit.type]?.fields || []).reduce((s, [mult], i) => s + spiritCount(p, i) * mult, 0);
     const animals = p.animals.reduce((s, n) => s + n, 0);
@@ -396,12 +396,40 @@ const spiritArt = (colors, cells) => cells === 1 ? towerArt(colors) : cellsArt(G
 
 const miniToken = (c, title) => `<svg width="30" height="22" viewBox="0 0 30 22" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>${token(15, 8, c, 13, 6, 6)}</svg>`;
 
-const BOARD_ART = {
-    A: () => cellsArt([[13, 26, 'u'], [32.5, 34, 'u'], [13, 42, 'u']]),
-    B: () => cellsArt([[13, 26, 'u'], [32.5, 34], [13, 42, 'u']]),
-    C: () => towerArt('sr'),
-    D: () => cellsArt([[16, 30, 'u'], [35.5, 38, 'g']])
+// กระดานผู้เล่น: [ตำแหน่งช่องบนสุด (หน่วยครึ่งช่อง), จำนวนช่อง] ของแต่ละคอลัมน์ จากซ้ายไปขวา
+const BOARD_SHAPE = {
+    A: { bg: '#e6d2a6', shore: '#6fc0d8', cols: [[-4, 5], [-3, 4], [-4, 5], [-3, 4], [-4, 5]] },
+    B: { bg: '#5fb0cc', shore: '#a9dde8', cols: [[-3, 4], [-2, 3], [-3, 4], [-2, 3], [-3, 4], [-2, 3], [-3, 4]] },
+    C: { bg: '#a38d7d', shore: '#dcc09a', cols: [[-1, 3], [-2, 4], [-3, 4], [-4, 5], [-3, 4], [-2, 4], [-1, 3]], hole: '3,2' },
+    // ok = ช่องปกติ (คอลัมน์,ลำดับจากบน) ที่เหลือเป็นช่องแห้ง
+    D: { bg: '#948b96', shore: '#cdbd8c', cols: [[6, 2], [5, 3], [6, 3], [5, 4], [6, 3], [5, 4], [4, 4], [5, 2]], ok: ['0,0', '0,1', '1,0', '1,2', '6,0', '7,0', '7,1'] }
 };
+
+function boardArt(side) {
+    const { bg, shore, cols, hole, ok } = BOARD_SHAPE[side];
+    const H = Math.sqrt(3) / 2;
+    const cells = cols.flatMap(([top, n], c) => Array.from({ length: n }, (_, i) =>
+        ({ x: c * 1.5, y: (top + i * 2) * H, id: `${c},${i}` })));
+    const range = key => [Math.min(...cells.map(p => p[key])), Math.max(...cells.map(p => p[key]))];
+    const [x0, x1] = range('x'), [y0, y1] = range('y');
+    const s = Math.min(164 / (x1 - x0 + 2), 124 / (y1 - y0 + 2));
+    const edge = 'M14 8H186Q196 8 196 18V92C196 140 152 166 100 166S4 140 4 92V18Q4 8 14 8Z';
+    const hexes = cells.map(p => {
+        const x = 100 + s * (p.x - (x0 + x1) / 2), y = 86 + s * (p.y - (y0 + y1) / 2), r = s * .91, k = s * .5;
+        if (p.id === hole) return `<circle cx="${x}" cy="${y}" r="${s * .62}" fill="#5b463b"/>`;
+        const dry = ok && !ok.includes(p.id);
+        const points = Array.from({ length: 6 }, (_, i) =>
+            `${(x + r * Math.cos(Math.PI / 3 * i)).toFixed(1)},${(y + r * Math.sin(Math.PI / 3 * i)).toFixed(1)}`).join(' ');
+        return `<polygon points="${points}" fill="${dry ? '#ddd3c8' : '#fbf6e9'}"/>` + (dry
+            ? `<path d="M${x - k} ${y - k * .3}l${k * .7} ${k * .35}l${k * .2} ${k * .5}M${x + k * .2} ${y - k * .7}l${k * .6} ${k * .4}" fill="none" stroke="#6d6270" stroke-width="1.5" stroke-linecap="round"/>`
+            : '');
+    }).join('');
+    return `<svg viewBox="0 0 200 170" aria-hidden="true" class="ic board-art"><path d="${edge}" fill="${bg}"/>`
+        + `<path d="M5 14Q6 9 14 9H52Q40 26 5 40ZM195 14Q194 9 186 9H148Q164 30 195 38Z" fill="${shore}"/>`
+        + `${hexes}<path d="${edge}" fill="none" stroke="${INK}" stroke-width="5"/></svg>`;
+}
+
+const BOARD_ART = Object.fromEntries(Object.keys(BOARD_SHAPE).map(side => [side, () => boardArt(side)]));
 
 /** ลูกบาศก์ใส: พื้นทึบกันเส้นโทเคนด้านหลังทะลุ แล้ววางหน้าลูกบาศก์ทับ */
 const cubeBacking = (x, y, w, d) => shape(`M${x} ${y}l${d}-${d}h${w}v${w}l-${d} ${d}h-${w}z`, '#fffef9');
@@ -460,17 +488,12 @@ function toggleAnimalPad() {
     renderPlayers();
 }
 
-function ruleToggle(id, text) {
-    return `<span class="rule-wrap"><button type="button" onclick="this.focus()" aria-describedby="rule-${id}" class="rule-btn">ⓘ ${tr().ruleLabel}</button>
-        <span id="rule-${id}" role="tooltip" class="rule-bubble">${text}</span></span>`;
-}
-
 /** ปุ่มโทเคนแบบเดียวทุกหมวด: แตะ = +1, มุมขวา = จำนวน, ปุ่ม − โผล่เมื่อมากกว่า 0 */
-function chipHtml(picture, label, group, key, mult, v, extra = '') {
+function chipHtml(picture, label, group, key, mult, v, extra = '', min = 0) {
     const set = n => `setValue('${group}','${key}',${n})`;
     return `<div class="chip ${v ? 'has-value' : ''}">
         <button type="button" onclick="${set(v + 1)}" aria-label="${esc(label)}: ${v}, +1" title="${esc(label)}" class="chip-add art-card">${picture}${mult ? `<small class="pts">+${mult}</small>` : ''}</button>
-        ${v ? `<b aria-hidden="true">${v}</b><button type="button" onclick="${set(v - 1)}" aria-label="${esc(label)} −1" class="chip-sub art-card">${ic('minus', 14)}</button>` : ''}
+        ${v ? `<b aria-hidden="true">${v}</b>` : ''}${v > min ? `<button type="button" onclick="${set(v - 1)}" aria-label="${esc(label)} −1" class="chip-sub art-card">${ic('minus', 14)}</button>` : ''}
         ${group === 'spirit' ? `<div class="chip-cap">${label}</div>` : ''}
         ${extra ? `<div class="chip-note">${extra}</div>` : ''}
     </div>`;
@@ -504,7 +527,9 @@ function islandsArt() {
 
 function waterPicker() {
     const islands = settings.board === 'B';
-    return `<div class="tiles-row">${tile(islands ? islandsArt() : riverArt(), catName('water'), 'counts', 'water', islands ? 5 : 0)}</div>`;
+    const n = current().counts.water;
+    // ด้าน B มีเกาะอย่างน้อย 1 เกาะเสมอ
+    return `<div class="tiles-row">${chipHtml(islands ? islandsArt() : riverArt(), catName('water'), 'counts', 'water', islands ? 5 : 0, islands ? Math.max(n, 1) : n, '', islands ? 1 : 0)}</div>`;
 }
 
 /* ===== เนื้อหาของแต่ละหมวด ===== */
@@ -523,12 +548,11 @@ function terrainSections(totals) {
         water: waterPicker
     };
     return CATS.map(key => {
-        const rule = key === 'water' || (board === 'D' && (key === 'trees' || key === 'fields')) ? t.boardHint[board] : t.terrainHints[key];
         return {
             id: key, title: catName(key), color: TERRAIN[key].color,
             changed: (board === 'D' && (key === 'trees' || key === 'fields')) || (board === 'C' && key === 'buildings'),
             icon: key === 'water' && board === 'B' ? 'tree-palm' : TERRAIN[key].icon,
-            score: totals.base[key], body: bodies[key]() + ruleToggle(key, rule)
+            score: totals.base[key], body: bodies[key]()
         };
     });
 }
@@ -661,14 +685,14 @@ function expansionSections(totals) {
     if (settings.sanctuariesEnabled) {
         list.push({
             id: 'sanctuaries', title: t.sanctuariesTitle, color: '#9a6232', icon: 'landmark', score: totals.sanctuaries,
-            body: tile(sanctuaryArt(settings.board), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3) + ruleToggle('sanctuaries', t.sanctuaryRule)
+            body: tile(sanctuaryArt(settings.board), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3)
         });
     }
     if (settings.whispersEnabled) {
         list.push({
             id: 'whispers', title: t.whispersTitle, color: '#7e46c4', icon: 'ear', score: totals.whispers,
             body: tile(whisperArt(false), t.whispersSoloLabel, 'whispers', 'solo', 2)
-                + tile(whisperArt(true), t.whispersSharedLabel, 'whispers', 'shared', 5) + ruleToggle('whispers', t.whispersHint)
+                + tile(whisperArt(true), t.whispersSharedLabel, 'whispers', 'shared', 5)
         });
     }
     return list;
@@ -752,11 +776,10 @@ function renderHeader() {
     headButton('btn-game-settings', t.settingsModalTitle, withIcon('settings', t.boards[settings.board]));
     $('btn-game-settings').setAttribute('aria-label', `${t.settingsModalTitle}: ${t.boards[settings.board]}`);
 
-    $('ui-global-board-hint').textContent = t.boardShort[settings.board];
     $('global-board-buttons').innerHTML = BOARDS.map(side => `
         <button type="button" onclick="setBoard('${side}')" aria-pressed="${settings.board === side}"
             class="board-choice art-card ${settings.board === side ? 'is-on' : ''}">
-            ${BOARD_ART[side]()}<b>${t.boards[side]}</b><span>${t.boardTags[side]}</span></button>`).join('');
+            ${BOARD_ART[side]()}<b>${t.boards[side]}</b></button>`).join('');
 
     [
         ['btn-global-spirits', 'spiritsEnabled', 'sparkles', t.spiritTitle, '#0f9d8a'],

@@ -1,11 +1,11 @@
 // data.js — ข้อมูลคงที่: วิญญาณสัตว์, ข้อความ TH/EN และไอคอน
 
-// วิญญาณธรรมชาติ: fields = [ตัวคูณ, สีโทเคนจากล่างขึ้นบน, จำนวนช่อง, [ชื่อ TH, EN], ช่องในหมวดหลักที่ดึงจำนวนมารวมได้]
+// วิญญาณธรรมชาติ: fields = [ตัวคูณ, สีโทเค็นจากล่างขึ้นบน, จำนวนช่อง, [ชื่อ TH, EN], ช่องในหมวดหลักที่ดึงจำนวนมารวมได้]
 // ช่องที่ไม่มีตัวสุดท้าย (กลุ่มติดกัน / จำนวนน้ำทั้งหมด) หมวดหลักไม่ได้เก็บข้อมูลไว้ ต้องกรอกเอง
 const SPIRITS = {
     turtle: {
         category: 'water', name: ['เต่า', 'Turtle'],
-        fields: [[2, 'u', 1, ['จำนวนโทเคนน้ำ (x2)', 'Water Tokens (x2)']]]
+        fields: [[2, 'u', 1, ['จำนวนโทเค็นน้ำ (x2)', 'Water Tokens (x2)']]]
     },
     dragonfly: {
         category: 'water', name: ['แมลงปอ', 'Dragonfly'],
@@ -57,7 +57,7 @@ const SPIRITS = {
 
 // ข้อความ: คีย์: [ไทย, อังกฤษ]
 const TEXT = {
-    appTitle: ['ระบบคำนวณคะแนนบอร์ดเกม Harmonies', 'Harmonies Score Calculator'],
+    appTitle: ['คิดคะแนน Harmonies', 'Harmonies Score Calculator'],
     appSubtitle: ['เกมหลักและภาคเสริม Crescendo', 'Base game & Crescendo expansion'],
     langToggle: ['TH / EN', 'TH / EN'],
     settingsModalTitle: ['ตั้งค่าเกม', 'Game settings'],
@@ -71,7 +71,6 @@ const TEXT = {
     removeBtn: ['ลบ', 'Remove'],
     boardLabel: ['ด้านของกระดานส่วนตัว', 'Personal board side'],
     boards: [{ A: 'ด้าน A', B: 'ด้าน B', C: 'ด้าน C', D: 'ด้าน D' }, { A: 'Side A', B: 'Side B', C: 'Side C', D: 'Side D' }],
-    boardHint: [{ A: 'ด้าน A (แม่น้ำ): นับเฉพาะแม่น้ำสายที่ดีที่สุดเพียงสายเดียว วัดเป็นจำนวนโทเค็นตามเส้นทางสั้นที่สุดจากปลายถึงปลาย (รวมปลายทั้งสอง) ยาว 1–6 โทเค็นได้ 0 / 2 / 5 / 8 / 11 / 15 แต้ม และ +4 แต้มต่อโทเค็นที่เกินลำดับที่ 6', B: 'ด้าน B (เกาะ): ช่องหรือกลุ่มช่องที่ถูกโทเค็นสีน้ำเงินแบ่งแยกออกจากกันนับเป็น 1 เกาะ เกาะละ 5 แต้ม (มีอย่างน้อย 1 เกาะเสมอ แม้ไม่ได้ใช้น้ำแบ่งเลย)', C: 'ด้าน C: อาคารได้ 8 แต้ม แต่ต้องมีโทเค็นสีต่างกันอย่างน้อย 4 สีล้อมรอบ (จาก 6 สี รวมสีแดง) นับเฉพาะโทเค็นบนสุดของแต่ละช่อง หากไม่ครบเงื่อนไขได้ 0 แต้ม (ด้านนี้ไม่มีช่องตรงกลางกระดาน)', D: 'ด้าน D: ช่องแห้งจะกลายเป็นช่องปกติเมื่อติดกับน้ำ ต้นไม้สูง 1 / 2 / 3 ชั้นบนช่องปกติได้ 2 / 4 / 9 แต้ม ทุ่งหญ้าได้ 6 แต้มต่อกลุ่มเมื่อมีอย่างน้อย 1 โทเค็นอยู่บนช่องปกติ ส่วนที่ยังอยู่บนช่องแห้งตอนจบเกมได้ 0 แต้ม' }, { A: 'Side A (River): only your best river scores. Count its tokens along the shortest path, ends included: 1–6 tokens = 0 / 2 / 5 / 8 / 11 / 15 pts, plus 4 pts for each token beyond the 6th.', B: 'Side B (Islands): each space or group of spaces separated by blue tokens is an Island, worth 5 pts (you always have at least 1 Island).', C: 'Side C: a Building scores 8 pts only if surrounded by at least 4 tokens of different colors (out of 6, red included), counting top tokens only; otherwise 0. No center space on this side.', D: 'Side D: a dry space becomes ordinary when adjacent to Water. On ordinary spaces Trees of height 1 / 2 / 3 score 2 / 4 / 9 pts, and a Field scores 6 pts if at least one of its tokens is on an ordinary space. Anything still on a dry space at the end scores 0.' }],
     toastBoardChangedReset: ['เปลี่ยนด้านกระดานแล้ว คะแนนทั้งหมดถูกรีเซ็ต', 'Board side changed. All scores have been reset.'],
     level1Label: ['สูง 1 ชั้น', 'Height 1'],
     level2Label: ['สูง 2 ชั้น', 'Height 2'],
@@ -81,7 +80,6 @@ const TEXT = {
     addonsLabel: ['ส่วนเสริม', 'Add-ons'],
     shareImageBtn: ['แชร์เป็นรูป', 'Share image'],
     playersDataBtn: ['ผู้เล่นและข้อมูล', 'Players & data'],
-    terrainHints: [{ trees: 'ต้นไม้ = โทเค็นเขียว 1 อัน วางบนโทเค็นน้ำตาล 0–2 อัน (สูง 1–3 ชั้น) ได้ 1 / 3 / 7 แต้ม (ด้าน D ดูที่ตั้งค่า)', mountains: 'ภูเขา = โทเค็นเทา 1–3 ชั้น ได้ 1 / 3 / 7 แต้ม แต่ต้องติดกับภูเขาอื่นอย่างน้อย 1 ลูก ถ้าไม่ติดได้ 0 แต้ม (กรอกเฉพาะลูกที่ได้คะแนน)', fields: 'ทุ่งหญ้า = โทเค็นเหลืองติดกันตั้งแต่ 2 อัน ได้ 5 แต้มต่อกลุ่ม ไม่ว่ากลุ่มจะใหญ่แค่ไหน (ด้าน D ได้ 6 แต้ม)', buildings: 'อาคาร = โทเค็นแดง 1 อัน วางบนโทเค็นน้ำตาล เทา หรือแดง ได้ 5 แต้มเมื่อมีโทเค็นต่างสีอย่างน้อย 3 สีล้อมรอบ (ด้าน C: 8 แต้ม / 4 สี) นับเฉพาะโทเค็นบนสุด' }, { trees: 'Tree = 1 green token on 0–2 brown tokens (height 1–3): 1 / 3 / 7 pts (Side D: see settings).', mountains: 'Mountain = 1–3 gray tokens: 1 / 3 / 7 pts, but only if adjacent to another Mountain (otherwise 0). Enter scoring Mountains only.', fields: 'Field = 2+ contiguous yellow tokens: 5 pts per Field, however large (Side D: 6 pts).', buildings: 'Building = 1 red token on a brown, gray, or red token: 5 pts if surrounded by at least 3 different colors (Side C: 8 pts / 4 colors). Top tokens only.' }],
     categories: [{ trees: 'ต้นไม้', mountains: 'ภูเขา', fields: 'ทุ่งหญ้า', buildings: 'อาคาร', river: 'แม่น้ำ', islands: 'เกาะ', spiritBonus: 'โบนัสวิญญาณ' }, { trees: 'Trees', mountains: 'Mountains', fields: 'Fields', buildings: 'Buildings', river: 'River', islands: 'Islands', spiritBonus: 'Spirit Bonus' }],
     animalsTitle: ['การ์ดสัตว์', 'Animal Cards'],
     addAnimalBtn: ['+ เพิ่มการ์ดสัตว์', '+ Add Animal Card'],
@@ -94,25 +92,24 @@ const TEXT = {
     whispersTitle: ['เสียงกระซิบ', 'Whispers'],
     whispersSoloLabel: ['ลูกบาศก์ม่วงลำพัง (x2)', 'Lone purple cube (x2)'],
     whispersSharedLabel: ['ม่วง + สัตว์/วิญญาณ (x5)', 'Purple + animal/spirit (x5)'],
-    whispersHint: ['นับเป็นรายช่อง: ช่องละ 1 Whisper cube และอยู่ร่วมช่องกับลูกบาศก์สัตว์หรือวิญญาณได้', 'Counted per space: at most 1 Whisper cube per space, and it may share a space with an Animal or Nature\'s Spirit cube.'],
     toastMinPlayers: ['ต้องมีผู้เล่นอย่างน้อย 1 คน', 'At least 1 player is required'],
     toastPlayerRemoved: ['ลบผู้เล่นแล้ว', 'Player removed'],
     toastAnimalRemoved: ['ลบการ์ดสัตว์แล้ว', 'Animal card removed'],
-    toastUndoFull: ['ผู้เล่นเต็มแล้ว ลบคนหนึ่งก่อนจึงจะเลิกทำได้', 'The table is full. Remove a player before undoing.'],
+    toastUndoFull: ['ผู้เล่นเต็มแล้ว ลบออก 1 คนก่อนเลิกทำ', 'Table is full. Remove a player to undo.'],
     undoBtn: ['เลิกทำ', 'Undo'],
-    toastResetDone: ['รีเซ็ตคะแนนแล้ว (คงชื่อ จำนวนผู้เล่น และการตั้งค่าไว้)', 'Scores reset (player names and settings kept)'],
+    toastResetDone: ['รีเซ็ตคะแนนแล้ว (ชื่อและการตั้งค่ายังอยู่)', 'Scores reset (names and settings kept)'],
     toastSaveError: ['ไม่สามารถบันทึกข้อมูลลงเบราว์เซอร์ได้', 'Unable to save to browser storage'],
     closeBtn: ['ปิดหน้าต่าง', 'Close'],
     summaryTitle: ['สรุปผลและอันดับผู้ชนะ', 'Results'],
     winnerBadge: ['ผู้ชนะ', 'Winner'],
     coWinnerBadge: ['ชนะร่วมกัน', 'Co-Winner'],
     noScoreStatus: ['ยังไม่เริ่มนับคะแนน', 'No Scores Entered'],
-    tiebreakerTitle: ['ตัดสินกรณีคะแนนเท่ากัน (ตามคู่มือ)', 'Tiebreaker (per rulebook)'],
-    tiebreakerDesc: ['คะแนนรวมสูงสุดเท่ากัน ผู้ที่วางลูกบาศก์สัตว์ (Animal cubes) บนกระดานส่วนตัวได้มากกว่าเป็นผู้ชนะ หากยังเท่ากันถือว่าชนะร่วมกัน', 'Top scores are tied. The player who has placed the most Animal cubes on their Personal board wins; if still tied, the victory is shared.'],
+    tiebreakerTitle: ['กรณีคะแนนเท่ากัน', 'Tiebreaker'],
+    tiebreakerDesc: ['ใครวางลูกบาศก์สัตว์บนกระดานมากกว่าชนะ ถ้ายังเท่ากัน ชนะร่วมกัน', 'Most Animal cubes on the board wins. Still tied: shared victory.'],
     tiebreakerCubesLabel: ['ลูกบาศก์สัตว์ที่วางบนกระดาน:', 'Animal cubes on board:'],
     tiebreakerWonByCubes: ['ชนะด้วยลูกบาศก์สัตว์', 'Won by Animal cubes'],
     resetTitle: ['ยืนยันการรีเซ็ตคะแนน', 'Confirm Score Reset'],
-    resetDesc: ['ต้องการล้างคะแนน การ์ดสัตว์ วิญญาณแห่งธรรมชาติ และคะแนนโมดูลเสริมของทุกคนกลับเป็น 0 ใช่หรือไม่ (ชื่อและจำนวนผู้เล่นจะยังคงอยู่)', 'Reset all scores, animal cards, Nature\'s Spirit choices, and module counters for all players back to 0? Player names and player count will be kept.'],
+    resetDesc: ['ล้างคะแนน การ์ดสัตว์ วิญญาณ และส่วนเสริมของทุกคน ชื่อผู้เล่นยังอยู่', 'Clears all scores, animal cards, spirits and add-ons. Players are kept.'],
     cancelBtn: ['ยกเลิก', 'Cancel'],
     confirmResetBtn: ['รีเซ็ตคะแนน', 'Reset Scores'],
     doneLabel: ['เสร็จ', 'Done'],
@@ -123,10 +120,6 @@ const TEXT = {
     boardConfirmTitle: ['เปลี่ยนเป็น{board}?', 'Switch to {board}?'],
     boardConfirmDesc: ['คะแนนของผู้เล่นทุกคนจะถูกรีเซ็ต ชื่อผู้เล่นยังอยู่', 'All players\' scores will be reset. Names are kept.'],
     boardConfirmBtn: ['เปลี่ยนและรีเซ็ต', 'Switch and reset'],
-    ruleLabel: ['วิธีนับ', 'How to count'],
-    sanctuaryRule: ['จำนวนช่องข้างเคียงที่โทเค็นบนสุดตรงกับสีของ Sanctuary ที่สร้างเสร็จ (x3 แต้ม)', 'Adjacent spaces whose top token matches a Completed Sanctuary\'s colors (x3 pts)'],
-    boardTags: [{ A: 'แม่น้ำ', B: 'เกาะ', C: 'อาคาร 8', D: 'ช่องแห้ง' }, { A: 'River', B: 'Islands', C: 'Building 8', D: 'Dry space' }],
-    boardShort: [{ A: 'นับแม่น้ำสายยาวสุดสายเดียว', B: 'นับจำนวนเกาะ เกาะละ 5 แต้ม', C: 'อาคารได้ 8 แต้ม ต้องมี 4 สีล้อมรอบ', D: 'ต้นไม้และทุ่งหญ้าบนช่องแห้งไม่ได้แต้ม' }, { A: 'Only your longest river scores', B: 'Count islands, 5 pts each', C: 'Buildings score 8 but need 4 colors', D: 'Trees and fields on dry spaces score nothing' }],
     statsBtn: ['สถิติ', 'Stats'],
     statsTitle: ['สถิติ', 'Stats'],
     backBtn: ['กลับ', 'Back'],
@@ -139,7 +132,7 @@ const TEXT = {
     toastShareError: ['แชร์ไม่สำเร็จ', 'Could not share'],
     toastImported: ['นำเข้าแล้ว {n} เกม', 'Imported {n} games'],
     toastImportError: ['ไฟล์นี้ใช้ไม่ได้', 'That file could not be read'],
-    statsEmpty: ['ยังไม่มีเกมที่บันทึก กรอกคะแนน เปิดหน้าสรุปผล แล้วกดบันทึก', 'No saved games yet. Enter scores, open Results, then press Save.'],
+    statsEmpty: ['ยังไม่มีเกมที่บันทึก เปิดหน้าสรุปผลแล้วกดบันทึก', 'No saved games yet. Open Results and press Save.'],
     filterAll: ['ทั้งหมด', 'All'],
     filterEmpty: ['ไม่มีเกมในช่วงนี้', 'No games match this filter'],
     tabOverview: ['ภาพรวม', 'Overview'],
@@ -167,7 +160,7 @@ const TEXT = {
     ratioLoss: ['แพ้', 'Loss'],
     stackTitle: ['คะแนนเฉลี่ยต่อเกม แยกหมวด', 'Average score by category'],
     tableTitle: ['ค่าเฉลี่ย และ % ของคะแนนรวม', 'Average and share of total'],
-    mixedNote: ['ค่าเฉลี่ยภาคเสริมนับรวมเกมที่ไม่ได้ใช้ด้วย กรองเป็น "ใช้" เพื่อเทียบให้ตรง', 'Module averages include games without them. Filter to "On" to compare.'],
+    mixedNote: ['ค่าเฉลี่ยนี้รวมเกมที่ไม่ใช้ส่วนเสริมด้วย กรองเป็น \"ใช้\" เพื่อเทียบ', 'Averages include games without the module. Filter to \"On\" to compare.'],
     sourceTitle: ['คะแนนมาจากไหน', 'Where the points came from'],
     radarShort: [{ animals: 'การ์ดสัตว์', spirit: 'วิญญาณ', sanctuaries: 'วิหาร', whispers: 'กระซิบ' }, { animals: 'Animals', spirit: 'Spirit', sanctuaries: 'Sanctuary', whispers: 'Whispers' }],
     filterBoard: ['กระดาน', 'Board'],
@@ -197,7 +190,7 @@ const TEXT = {
     formLabel: ['5 เกมล่าสุด', 'Last 5 games'],
     formSub: ['{d} จากปกติ', '{d} vs usual'],
     stylesTitle: ['เล่นสายไหนแล้วได้เท่าไร', 'Scores by play style'],
-    stylesNote: ['สาย = หมวดที่ได้มากกว่าค่าเฉลี่ยของวงที่สุด (ตั้งแต่ {n} แต้ม) ถ้าไม่มีนับเป็นสมดุล', 'Style = the category furthest above the group average ({n}+ pts), otherwise balanced'],
+    stylesNote: ['สาย = หมวดที่สูงกว่าค่าเฉลี่ยวงมากสุด (อย่างน้อย {n} แต้ม) ถ้าไม่มีคือสมดุล', 'Style = category furthest above group average ({n}+ pts), else balanced'],
     styleOf: ['สาย{name}', '{name}'],
     styleBalanced: ['สมดุล', 'Balanced'],
     styleHead: ['สาย', 'Style'],
@@ -216,7 +209,7 @@ const TEXT = {
     storyTitle: ['วิเคราะห์เกมนี้', 'Game breakdown'],
     playerHead: ['ผู้เล่น', 'Player'],
     recordMore: ['ซ้ำอีก {n} ครั้ง', '+{n} more'],
-    mixedBoards: ['ตอนนี้รวมหลายด้านกระดาน ซึ่งคิดแต้มต่างกัน กดตัวกรองเลือกด้านเพื่อเทียบให้ตรง', 'Mixing board sides with different scoring. Filter by side to compare fairly.'],
+    mixedBoards: ['รวมหลายด้านกระดานที่คิดแต้มต่างกัน กรองทีละด้านเพื่อเทียบ', 'Board sides score differently. Filter by side to compare.'],
     animalCardLimit: ['การ์ดสัตว์ในเกมมีทั้งหมด 42 ใบ', 'There are only 42 Animal cards in the game']
 };
 const I18N = Object.fromEntries(['th', 'en'].map((code, i) =>
