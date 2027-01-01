@@ -51,7 +51,7 @@ const SPIRITS = {
     // T-Rex: การ์ดโปรโม ไม่ผูกกับภูมิประเทศ ผู้เล่นกรอกจำนวนเอง
     trex: {
         category: 'promo', name: ['ทีเร็กซ์ (โปรโม)', 'T-Rex (promo)'],
-        fields: [[2, '', 1, ['ลูกบาศก์สัตว์ที่ติดกับลูกบาศก์วิญญาณ (x2)', 'Animal cubes next to the Spirit cube (x2)']]]
+        fields: [[2, '', 1, ['คิวบ์สัตว์ที่ติดกับคิวบ์วิญญาณ (x2)', 'Animal cubes next to the Spirit cube (x2)']]]
     }
 };
 
@@ -90,7 +90,7 @@ const TEXT = {
     sanctuariesTitle: ['วิหารศักดิ์สิทธิ์', 'Sanctuaries'],
     sanctuarySpacesLabel: ['ช่องติดกันที่สีตรง (x3)', 'Matching neighbours (x3)'],
     whispersTitle: ['เสียงกระซิบ', 'Whispers'],
-    whispersSoloLabel: ['ลูกบาศก์ม่วงลำพัง (x2)', 'Lone purple cube (x2)'],
+    whispersSoloLabel: ['คิวบ์ม่วงลำพัง (x2)', 'Lone purple cube (x2)'],
     whispersSharedLabel: ['ม่วง + สัตว์/วิญญาณ (x5)', 'Purple + animal/spirit (x5)'],
     toastMinPlayers: ['ต้องมีผู้เล่นอย่างน้อย 1 คน', 'At least 1 player is required'],
     toastPlayerRemoved: ['ลบผู้เล่นแล้ว', 'Player removed'],
@@ -108,9 +108,9 @@ const TEXT = {
     soloBest: ['สถิติเดิมของคุณในการตั้งค่านี้ {n} แต้ม', 'Your best with this setup: {n} pts'],
     soloNoSpirit: ['ยังไม่รวมโบนัสของวิญญาณใบนี้', 'This spirit\'s bonus is not included yet'],
     tiebreakerTitle: ['กรณีคะแนนเท่ากัน', 'Tiebreaker'],
-    tiebreakerDesc: ['ใครวางลูกบาศก์สัตว์บนกระดานมากกว่าชนะ ถ้ายังเท่ากัน ชนะร่วมกัน', 'Most Animal cubes on the board wins. Still tied: shared victory.'],
-    tiebreakerCubesLabel: ['ลูกบาศก์สัตว์ที่วางบนกระดาน:', 'Animal cubes on board:'],
-    tiebreakerWonByCubes: ['ชนะด้วยลูกบาศก์สัตว์', 'Won by Animal cubes'],
+    tiebreakerDesc: ['ใครวางคิวบ์สัตว์บนกระดานมากกว่าชนะ ถ้ายังเท่ากัน ชนะร่วมกัน', 'Most Animal cubes on the board wins. Still tied: shared victory.'],
+    tiebreakerCubesLabel: ['คิวบ์สัตว์ที่วางบนกระดาน:', 'Animal cubes on board:'],
+    tiebreakerWonByCubes: ['ชนะด้วยคิวบ์สัตว์', 'Won by Animal cubes'],
     resetTitle: ['ยืนยันการรีเซ็ตคะแนน', 'Confirm Score Reset'],
     resetDesc: ['ล้างคะแนน การ์ดสัตว์ วิญญาณ และส่วนเสริมของทุกคน ชื่อผู้เล่นยังอยู่', 'Clears all scores, animal cards, spirits and add-ons. Players are kept.'],
     cancelBtn: ['ยกเลิก', 'Cancel'],
