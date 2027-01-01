@@ -10,10 +10,10 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Mali:wght@700&family=Mitr:wght@500&family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="icon" type="image/png" sizes="512x512" href="favicon.png?v=2">
+    <link rel="icon" type="image/png" sizes="512x512" href="favicon.webp">
     <meta name="theme-color" content="#2b9654">
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="apple-touch-icon" href="favicon.png">
+    <link rel="apple-touch-icon" href="favicon.webp">
     <link rel="stylesheet" href="css/style.css">
 </head>
 
@@ -22,7 +22,7 @@
     <header>
         <div class="page bar">
             <div class="brand">
-                <img src="favicon.png" alt="" class="logo">
+                <img src="favicon.webp" alt="" class="logo">
                 <div class="brand-text">
                     <h1 data-t="appTitle"></h1>
                     <p data-t="appSubtitle"></p>
@@ -67,16 +67,16 @@
                 <section>
                     <h3 data-t="addonsLabel"></h3>
                     <div class="switch-list">
-                        <button type="button" onclick="toggleGlobal('spiritsEnabled')" id="btn-global-spirits" role="switch"
-                            class="switch-row art-card"></button>
-                        <button type="button" onclick="toggleGlobal('sanctuariesEnabled')" id="btn-global-sanctuaries" role="switch"
-                            class="switch-row art-card"></button>
-                        <button type="button" onclick="toggleGlobal('whispersEnabled')" id="btn-global-whispers" role="switch"
-                            class="switch-row art-card"></button>
+                        <button type="button" onclick="toggleGlobal('spiritsEnabled')" id="btn-global-spirits"
+                            role="switch" class="switch-row art-card"></button>
+                        <button type="button" onclick="toggleGlobal('sanctuariesEnabled')" id="btn-global-sanctuaries"
+                            role="switch" class="switch-row art-card"></button>
+                        <button type="button" onclick="toggleGlobal('whispersEnabled')" id="btn-global-whispers"
+                            role="switch" class="switch-row art-card"></button>
                     </div>
                 </section>
-                <button type="button" id="btn-open-data" class="btn art-card"
-                    data-t="playersDataBtn" onclick="modal('settings-modal', false); openData()"></button>
+                <button type="button" id="btn-open-data" class="btn art-card" data-t="playersDataBtn"
+                    onclick="modal('settings-modal', false); openData()"></button>
             </div>
             <div class="modal-foot">
                 <button type="button" onclick="modal('settings-modal', false); askReset()" id="btn-reset"
@@ -95,7 +95,8 @@
             </div>
             <div id="leaderboard-list" class="modal-body"></div>
             <div class="modal-foot spaced">
-                <button type="button" onclick="shareCurrentImage()" class="btn art-card" data-t="shareImageBtn"></button>
+                <button type="button" onclick="shareCurrentImage()" class="btn art-card"
+                    data-t="shareImageBtn"></button>
                 <button type="button" onclick="saveGame()" id="btn-save-game" class="btn press btn-primary"></button>
                 <div class="actions">
                     <button type="button" onclick="newGame()" data-t="newGameBtn" data-icon="rotate-ccw"
