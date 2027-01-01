@@ -8,7 +8,7 @@ const MODULES = ['spiritsEnabled', 'sanctuariesEnabled', 'whispersEnabled'];
 const MODULE_EXTRA = { spiritsEnabled: 'spirit', sanctuariesEnabled: 'sanctuaries', whispersEnabled: 'whispers' };
 // สีและลายเส้นประจำคน (ลายเส้นช่วยแยกเมื่อดูสีไม่ออก)
 const PLAYER_STYLES = [['#292520', ''], ['#c2410c', '8 4'], ['#1d4ed8', '2 5'], ['#be185d', '10 4 2 4'],
-    ['#0f766e', '14 4'], ['#7c3aed', '4 3'], ['#a16207', '1 6'], ['#4b5563', '12 3 3 3']];
+['#0f766e', '14 4'], ['#7c3aed', '4 3'], ['#a16207', '1 6'], ['#4b5563', '12 3 3 3']];
 
 // current = เกมที่บันทึกแล้วของกระดานตอนนี้ กดบันทึกซ้ำจะอัปเดตรายการเดิม
 let stats = { current: null, games: [] };
@@ -33,7 +33,7 @@ function cleanGame(g) {
 
 try {
     const raw = JSON.parse(localStorage.getItem(STATS_KEY));
-    if (raw) stats = { current: raw.current || null, games: (raw.games || []).map(cleanGame).filter(Boolean) };
+    if (raw) stats = { current: raw.current || null, skip: raw.skip || null, games: (raw.games || []).map(cleanGame).filter(Boolean) };
 } catch (e) { /* ข้อมูลเสีย: เริ่มจากว่าง */ }
 
 function persistStats() {
@@ -68,6 +68,9 @@ const usedCats = list => [...CATS, ...EXTRA_CATS.filter(key => list.some(g => g.
 
 /* ===================== บันทึกผลจากหน้าสรุป ===================== */
 
+/** ลายเซ็นคะแนนบนกระดานตอนนี้ */
+const scoreKey = () => JSON.stringify([settings.board, players.map(p => [p.counts, p.animals, p.spirit, p.sanctuaries, p.whispers])]);
+
 const savedGame = () => stats.games.find(g => g.id === stats.current);
 
 function updateSaveButton(entries) {
@@ -78,6 +81,10 @@ function updateSaveButton(entries) {
 
 /** บันทึกคะแนนพร้อมการตั้งค่าของเกมนี้ */
 function saveGame(quiet) {
+    dedupeNames();
+    saveData();
+    renderTabs();
+    stats.skip = null;
     const entries = summaryEntries();
     const old = savedGame();
     const game = cleanGame({
@@ -85,7 +92,7 @@ function saveGame(quiet) {
         at: old?.at || new Date().toISOString(),
         board: settings.board,
         settings,
-        players: entries.map((e, i) => ({ ...e, pid: pidFor(players[i].name), spiritType: players[i].spirit.type, animalCards: players[i].animals }))
+        players: entries.map((e, i) => ({ ...e, pid: pidFor(e.name), spiritType: players[i].spirit.type, animalCards: players[i].animals }))
     });
     stats.current = game.id;
     stats.games = [game, ...stats.games.filter(g => g.id !== game.id)].sort((a, b) => b.at.localeCompare(a.at));
@@ -200,11 +207,11 @@ function filterHtml(shownCount) {
         <button type="button" class="f-backdrop" onclick="toggleFilters(false)" aria-label="${esc(t.closeBtn)}"></button>
         <div class="f-panel art-card">
             ${line(ic('settings', 15), t.filterBoard, option('board', 'all', t.filterAll)
-                + BOARDS.map(side => option('board', side, `${BOARD_ART[side]()}${side}`, t.boards[side])).join(''))}
+        + BOARDS.map(side => option('board', side, `${BOARD_ART[side]()}${side}`, t.boards[side])).join(''))}
             ${line(ic('users', 15), t.filterPlayers, option('count', 'all', t.filterAll) + [1, 2, 3, 4].map(n => option('count', n, n)).join(''))}
             ${line(ic('calendar', 15), t.filterTime, option('time', 'all', t.filterAll) + [30, 90].map(n => option('time', n, fill(t.filterDays, { n }))).join(''))}
             ${MODULES.map(key => line(`<i style="background:${MODULE_COLOR[key]}">${ic(MODULE_ICON[key], 13)}</i>`, moduleName(key),
-                option(key, 0, t.filterAll) + option(key, 1, t.filterUsed) + option(key, 2, t.filterUnused))).join('')}
+            option(key, 0, t.filterAll) + option(key, 1, t.filterUsed) + option(key, 2, t.filterUnused))).join('')}
             <div class="f-foot">
                 <button type="button" class="btn art-card" onclick="clearFilters()" ${chosen.length ? '' : 'disabled'}>${t.filterClear}</button>
                 <button type="button" class="btn btn-primary art-card" data-f="done" onclick="toggleFilters(false)">${fill(t.filterShow, { n: shownCount })}</button>
@@ -241,7 +248,8 @@ function peopleStats(games, people) {
 /** กราฟ 10 เกมล่าสุด แตะตรงเกมไหนก็ได้เพื่อดูคะแนนของเกมนั้น */
 function lineChart(games, people) {
     const t = tr();
-    const recent = games.slice(0, 10);
+    // 10 เกมล่าสุดที่คนซึ่งแสดงอยู่ได้เล่น
+    const recent = games.filter(g => people.some(p => p.rows.some(r => r.game === g))).slice(0, 10);
     const ordered = [...recent].reverse();
     const series = people.map(p => ({ ...p, rows: p.rows.filter(r => recent.includes(r.game)) })).filter(p => p.rows.length);
     const picked = recent.find(g => g.id === statsView.pick) || recent[0];
@@ -315,7 +323,7 @@ function overviewHtml(games, people) {
         return `<div>
             <div class="card-head"><b>${esc(person.name)}</b><span>${text}</span></div>
             <div class="ratio" aria-hidden="true">${Object.entries(count).map(([key, n]) =>
-                `<i class="is-${key}" style="width:${n / played.length * 100}%"></i>`).join('')}</div>
+            `<i class="is-${key}" style="width:${n / played.length * 100}%"></i>`).join('')}</div>
         </div>`;
     }).join('');
 
@@ -324,7 +332,7 @@ function overviewHtml(games, people) {
         <div class="cards">
         ${card(games.length > 10 ? t.trendRecent : t.trendTitle, lineChart(games, people))}
         ${ratios ? card(t.ratioTitle, ratios + `<div class="legend">${[['win', t.ratioWin], ['draw', t.ratioDraw], ['loss', t.ratioLoss]]
-            .map(([key, label]) => `<span><i class="is-${key}"></i>${label}</span>`).join('')}</div>`) : ''}
+        .map(([key, label]) => `<span><i class="is-${key}"></i>${label}</span>`).join('')}</div>`) : ''}
         </div>`;
 }
 
@@ -455,7 +463,8 @@ function playerHtml(person, games, keys, board) {
         const key = nameKey(p.name);
         if (key === person.key) return;
         const rival = rivals.get(key) || { name: p.name, win: 0, draw: 0, loss: 0, gap: [] };
-        rival[r.total > p.total ? 'win' : r.total < p.total ? 'loss' : 'draw']++;
+        const edge = r.total - p.total || r.cubes - p.cubes; // คะแนนเท่ากันตัดสินด้วยลูกบาศก์สัตว์
+        rival[edge > 0 ? 'win' : edge < 0 ? 'loss' : 'draw']++;
         rival.gap.push(r.total - p.total);
         rivals.set(key, rival);
     }));
@@ -500,7 +509,7 @@ function categoriesHtml(games, people, board) {
     const table = `<div class="table-scroll"><table class="sheet avg-table">
         <thead><tr><td></td>${people.map(p => `<th scope="col" style="color:${p.style[0]}"><span class="sheet-name">${esc(p.name)}</span></th>`).join('')}</tr></thead>
         <tbody>${keys.map(k => `<tr><th scope="row"><i style="background:${catColor(k)}"></i>${statCatName(k, board)}</th>${people.map(p =>
-            `<td>${one(p.average(k))}<small>${percent(p, k)}</small></td>`).join('')}</tr>`).join('')}</tbody>
+        `<td>${one(p.average(k))}<small>${percent(p, k)}</small></td>`).join('')}</tr>`).join('')}</tbody>
         <tfoot><tr><th scope="row">${t.sheetTotal}</th>${people.map(p => `<td>${one(p.total)}</td>`).join('')}</tr></tfoot>
     </table></div>`;
     const mixed = MODULES.some(key => keys.includes(MODULE_EXTRA[key]) && games.some(g => !g.settings[key]));
@@ -536,7 +545,7 @@ function historyHtml(games) {
                 <button type="button" onclick="setStats('gameId','${g.id}')" class="history-item art-card">
                     <span class="card-head"><b>${gameDate(g.at, true)}</b><span class="tags">${tr().boards[g.board]}${moduleIcons(g)}</span></span>
                     <span class="chip-row">${[...g.players].sort((a, b) => b.total - a.total || Number(b.isWinner) - Number(a.isWinner))
-                        .map(p => `<span class="score-tag ${p.isWinner ? 'is-winner' : ''}">${p.isWinner ? ic('trophy', 13) : ''}${esc(p.name)} <b>${p.total}</b></span>`).join('')}</span>
+            .map(p => `<span class="score-tag ${p.isWinner ? 'is-winner' : ''}">${p.isWinner ? ic('trophy', 13) : ''}${esc(p.name)} <b>${p.total}</b></span>`).join('')}</span>
                 </button>`).join('')}
             </div>
         </section>`).join('');
@@ -558,7 +567,7 @@ function detailHtml(game) {
         <table class="sheet">
             <thead><tr><td></td>${game.players.map(p => `<th scope="col"><span class="sheet-name">${esc(p.name)}</span></th>`).join('')}</tr></thead>
             <tbody>${keys.map(k => `<tr><th scope="row"><i style="background:${catColor(k)}"></i>${statCatName(k, game.board)}</th>${game.players.map((p, i) =>
-                diffCell(catValue(p, k), usual[i], x => catValue(x, k))).join('')}</tr>`).join('')}</tbody>
+        diffCell(catValue(p, k), usual[i], x => catValue(x, k))).join('')}</tr>`).join('')}</tbody>
             <tfoot><tr><th scope="row">${t.sheetTotal}</th>${game.players.map((p, i) => diffCell(p.total, usual[i], x => x.total)).join('')}</tr></tfoot>
         </table>`);
 
@@ -566,7 +575,7 @@ function detailHtml(game) {
     const story = card(t.storyTitle, miniTable([t.playerHead, t.styleHead, t.spiritHead], game.players.map(p => {
         const key = playStyle(p, game, base);
         return [esc(p.name), `${styleDot(key)}${styleName(key, game.board)}`,
-            p.spiritType === 'none' ? '–' : `${spiritName(p.spiritType)} <small>${p.spirit} ${t.ptsUnit}</small>`];
+        p.spiritType === 'none' ? '–' : `${spiritName(p.spiritType)} <small>${p.spirit} ${t.ptsUnit}</small>`];
     })));
 
     return `
@@ -639,10 +648,12 @@ document.addEventListener('keydown', e => {
 function deleteGame(id) {
     const removed = stats.games.find(g => g.id === id);
     stats.games = stats.games.filter(g => g !== removed);
+    if (id === stats.current) stats.skip = scoreKey();
     persistStats();
     setStats('gameId', null);
     showUndo(tr().toastGameDeleted, () => {
         stats.games = [...stats.games, removed].sort((a, b) => b.at.localeCompare(a.at));
+        if (id === stats.current) stats.skip = null;
         persistStats();
         renderStats();
     });
@@ -679,7 +690,9 @@ async function importGames(input) {
         const known = new Set(stats.games.map(g => g.id));
         const added = JSON.parse(await file.text()).games.map(cleanGame).filter(g => g && !known.has(g.id));
         stats.games = [...stats.games, ...added].sort((a, b) => b.at.localeCompare(a.at));
-        persistStats();
+        linkGames();
+        fillNameList();
+        if (!persistStats()) return;
         renderStats();
         showToast(fill(tr().toastImported, { n: added.length }));
     } catch (e) {

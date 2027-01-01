@@ -6,11 +6,18 @@ self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c =>
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
     if (e.request.method !== 'GET') return;
-    e.respondWith(fetch(e.request).then(res => {
+    const network = fetch(e.request).then(res => {
         if (res.ok || res.type === 'opaque') {
             const copy = res.clone();
             caches.open(CACHE).then(c => c.put(e.request, copy));
         }
         return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    });
+    const cached = () => caches.match(e.request, { ignoreSearch: true });
+    // เน็ตช้าเกิน 3 วินาทีใช้สำเนาก่อน ถ้าไม่มีสำเนาค่อยรอเน็ตต่อ
+    const slow = new Promise(done => setTimeout(done, 3000));
+    e.waitUntil(network.catch(() => { }));
+    e.respondWith(Promise.race([network, slow])
+        .then(async res => res || await cached() || network)
+        .catch(async () => await cached() || Response.error()));
 });

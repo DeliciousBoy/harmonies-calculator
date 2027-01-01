@@ -66,16 +66,18 @@ const noSpirit = () => ({ type: 'none', countA: 0, countB: 0, manualA: 0, manual
 function makePlayer(n, raw) {
     const type = raw?.spirit?.type;
     return {
-        id: raw?.id || `player_${Date.now()}_${n}_${Math.random().toString(36).slice(2, 6)}`,
+        // id ถูกใส่ใน onclick จึงรับเฉพาะตัวอักษรที่ปลอดภัย (ไฟล์กู้คืนแก้ได้)
+        id: typeof raw?.id === 'string' && /^[\w-]+$/.test(raw.id) ? raw.id : `player_${Date.now()}_${n}_${Math.random().toString(36).slice(2, 6)}`,
         name: String(raw?.name || '').trim() ? String(raw.name) : tr().defaultPlayerPrefix + n,
         tiebreakerCubes: int(raw?.tiebreakerCubes),
+        tiebreakerTotal: int(raw?.tiebreakerTotal), // คะแนนรวมตอนที่กรอกลูกบาศก์
         counts: ints(raw?.counts, COUNT_KEYS),
         // ข้อมูลรุ่นเก่าเก็บการ์ดเป็น { points }
         animals: (Array.isArray(raw?.animals) ? raw.animals : []).map(a => Math.min(int(a?.points ?? a), ANIMAL_MAX_POINTS)).filter(Boolean),
         // ข้อมูลเดิมที่กรอกเลขไว้แล้วถือว่าแก้เอง จะได้ไม่ถูกเขียนทับ
         spirit: {
             ...ints(raw?.spirit, SPIRIT_KEYS),
-            ...Object.fromEntries(SPIRIT_MANUAL.map((key, i) => [key, int(raw?.spirit?.[key] ?? (int(raw?.spirit?.[SPIRIT_KEYS[i]]) ? 1 : 0))])), type: SPIRITS[type] ? type : 'none'
+            ...Object.fromEntries(SPIRIT_MANUAL.map((key, i) => [key, int(raw?.spirit?.[key] ?? (int(raw?.spirit?.[SPIRIT_KEYS[i]]) ? 1 : 0))])), type: Object.hasOwn(SPIRITS, type) ? type : 'none'
         },
         sanctuaries: ints(raw?.sanctuaries, ['spaces']),
         whispers: ints(raw?.whispers, ['solo', 'shared'])
@@ -95,10 +97,10 @@ function loadData() {
     let data = null;
     try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { /* ข้อมูลเสีย: เริ่มใหม่ */ }
     lang = data?.lang === 'en' ? 'en' : 'th';
-    const saved = data?.players?.length ? data.players.slice(0, MAX_PLAYERS) : [null, null];
+    const saved = Array.isArray(data?.players) && data.players.length ? data.players.slice(0, MAX_PLAYERS) : [null, null];
     players = saved.map((raw, i) => makePlayer(i + 1, raw));
 
-    const g = data?.globalSettings || {};
+    const g = typeof data?.globalSettings === 'object' && data.globalSettings || {};
     settings = {
         board: BOARDS.includes(g.board) ? g.board : 'A',
         sanctuariesEnabled: !!g.sanctuariesEnabled,
@@ -213,20 +215,32 @@ function selectPlayer(id) {
     saveAndRenderPlayers();
 }
 
-function renamePlayer(name) {
-    current().name = name;
-    saveData();
-    renderTabs();
+/** ชื่อในเกมเดียวกันห้ามซ้ำ ไม่งั้นสถิติจะรวมเป็นคนเดียว: ต่อท้าย (2), (3) ให้คนที่เพิ่งแก้ */
+function dedupeNames(editedId) {
+    const used = new Set();
+    [...players].sort((a, b) => (a.id === editedId) - (b.id === editedId)).forEach(p => {
+        const base = displayName(p, players.indexOf(p)).trim();
+        let name = base;
+        for (let n = 2; used.has(nameKey(name)); n++) name = `${base} (${n})`;
+        used.add(nameKey(name));
+        if (name !== base) p.name = name;
+    });
 }
 
-/** keepFocus = มาจากการพิมพ์ในช่องตัวเลข ให้คืนโฟกัสหลัง render */
-function setValue(group, key, val, keepFocus) {
+function finishRename(id) {
+    editingName = false;
+    dedupeNames(id);
+    saveData();
+    setTimeout(renderTabs, 150);
+}
+
+function setValue(group, key, val) {
     const p = current();
     if (key === 'water') trackFrom = p.counts.water;
     p[group][key] = int(val);
     if (group === 'spirit' && SPIRIT_KEYS.includes(key)) p.spirit[SPIRIT_MANUAL[SPIRIT_KEYS.indexOf(key)]] = 1;
     saveData();
-    keepFocus ? renderPlayersKeepFocus() : renderPlayers();
+    renderPlayers();
 }
 
 function relinkSpirit(i) {
@@ -236,7 +250,9 @@ function relinkSpirit(i) {
 }
 
 function setTiebreakerCubes(id, val) {
-    findPlayer(id).tiebreakerCubes = int(val);
+    const p = findPlayer(id);
+    p.tiebreakerCubes = int(val);
+    p.tiebreakerTotal = calcTotals(p).total;
     saveData();
     showSummaryModal();
 }
@@ -429,32 +445,14 @@ function whisperArt(shared) {
         + (shared ? purpleCube(14, 29, 8, 3) + halfCube(27, 29, 8, 3) : purpleCube(21, 29, 8, 3)));
 }
 
-/* ===================== หมวดแบบพับได้ ===================== */
+/* ===================== การ์ดสัตว์และการแตะ ===================== */
 
 const desktopQuery = window.matchMedia('(min-width: 1024px)');
-let openSection = 'trees';
 let animalPadOpen = false;
 
 /* หลังการแตะที่ทำให้ปุ่มย้ายตำแหน่ง ให้เมินการแตะซ้ำช่วงสั้น ๆ */
 let tapLockUntil = 0;
 const lockTaps = () => { tapLockUntil = Date.now() + 350; };
-
-function toggleSection(id) {
-    openSection = openSection === id ? '' : id;
-    renderPlayers();
-    lockTaps();
-    const el = document.querySelector(`[data-sec="${openSection}"]`);
-    if (!el) return;
-    const headerHeight = document.querySelector('header').offsetHeight;
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - headerHeight - 8, behavior: 'instant' });
-}
-
-function goNextPlayer() {
-    openSection = 'trees';
-    selectPlayer(players[players.indexOf(current()) + 1].id);
-    window.scrollTo(0, 0);
-    lockTaps();
-}
 
 function toggleAnimalPad() {
     animalPadOpen = !animalPadOpen;
@@ -468,21 +466,9 @@ function ruleToggle(id, text) {
         <span id="rule-${id}" role="tooltip" class="rule-bubble">${text}</span></span>`;
 }
 
-function stepper(group, key, value = current()[group][key]) {
-    const args = `'${group}','${key}'`;
-    const btn = (delta, icon, cls) => `<button type="button" onclick="setValue(${args},${value + delta})" class="step-btn art-card ${cls}">${ic(icon, 20)}</button>`;
-    return `<div class="stepper">
-        ${btn(-1, 'minus', '')}
-        <input type="number" min="0" value="${value}" onchange="setValue(${args},this.value,true)" onclick="this.select()" onfocus="this.select()" class="step-input" />
-        ${btn(1, 'plus', 'step-plus')}
-    </div>`;
-}
-
-/** แถวกรอกค่า: ภาพ + ชื่อ (+ แต้มที่ได้ เมื่อส่ง mult) + ปุ่มเพิ่มลด */
+/** แถวกรอกค่า: ปุ่มโทเคน (+ แต้มต่อชิ้น เมื่อส่ง mult) */
 function row(picture, label, group, key, mult, value = current()[group][key], extra = '') {
-    if (picture) return chipHtml(picture, label, group, key, mult, value, extra);
-    const pts = mult ? `<span>${value * mult} ${tr().ptsUnit}</span>` : '';
-    return `<div class="entry-row">${picture}<div class="entry-label">${label}${pts}${extra}</div>${stepper(group, key, value)}</div>`;
+    return chipHtml(picture, label, group, key, mult, value, extra);
 }
 
 /** ปุ่มโทเคนแบบเดียวทุกหมวด: แตะ = +1, มุมขวา = จำนวน, ปุ่ม − โผล่เมื่อมากกว่า 0 */
@@ -720,9 +706,9 @@ function spiritSection(totals) {
     let body = `<button type="button" ${open} class="next-btn is-dashed">${t.chooseSpiritLabel}</button>`;
     if (type !== 'none') {
         const controls = SPIRITS[type].fields.map((f, i) =>
-                // รองรับปุ่มแยกตามชั้น ถ้าใส่ patch spirit-levels แล้ว
-                typeof isLevelLink === 'function' && isLevelLink(f[4]) ? levelTiles(f)
-                    : row(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
+            // รองรับปุ่มแยกตามชั้น ถ้าใส่ patch spirit-levels แล้ว
+            typeof isLevelLink === 'function' && isLevelLink(f[4]) ? levelTiles(f)
+                : row(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
         body = `<div class="spirit-line">${controls}
     <div class="spirit-info"><b>${spiritName(type)}</b>
         <button type="button" ${open} class="art-card spirit-change">${t.changeLabel}</button></div></div>`;
@@ -852,7 +838,7 @@ function renderTabs() {
         if (on && editingName) {
             return `<input id="tab-name" list="name-list" maxlength="30" value="${esc(p.name)}" aria-label="${esc(t.playerNamePlaceholder)}" class="tab art-card name-input"
                 oninput="current().name=this.value;saveData()" onkeydown="if(event.key==='Enter')this.blur()"
-                onblur="editingName=false;setTimeout(renderTabs,150)" />`;
+                onblur="finishRename('${p.id}')" />`;
         }
         return `<button type="button" onclick="selectPlayer('${p.id}')" aria-pressed="${on}"
             class="tab art-card ${on ? 'is-on' : ''}">${esc(displayName(p, i))}${on ? ' ✎' : ''}</button>`;
@@ -907,30 +893,15 @@ function renderPlayers() {
     renderTabs();
 }
 
-let focusRenderPending = false;
-
-/** ใช้กับ onchange ของช่องตัวเลข: render หลังโฟกัสย้ายแล้ว และคืนโฟกัสให้ช่องตำแหน่งเดิม */
-function renderPlayersKeepFocus() {
-    if (focusRenderPending) return;
-    focusRenderPending = true;
-    setTimeout(() => {
-        focusRenderPending = false;
-        const fields = () => [...$('players-container').querySelectorAll('input')];
-        const index = fields().indexOf(document.activeElement);
-        renderPlayers();
-        const el = fields()[index];
-        if (el) {
-            el.focus();
-            if (el.type === 'number') el.select();
-        }
-    }, 0);
-}
-
 /* ===================== สรุปผล ===================== */
 
 /** คะแนนของทุกคนพร้อมผู้ชนะ ใช้ทั้งหน้าสรุปและตอนบันทึกผล */
 function summaryEntries() {
-    const entries = players.map((p, i) => ({ id: p.id, name: displayName(p, i), cubes: p.tiebreakerCubes, ...calcTotals(p) }));
+    const entries = players.map((p, i) => {
+        const totals = calcTotals(p);
+        const cubes = p.tiebreakerTotal === totals.total ? p.tiebreakerCubes : 0;
+        return { id: p.id, name: displayName(p, i), cubes, ...totals };
+    });
 
     // ผู้ชนะ: คะแนนรวมสูงสุด ถ้าเท่ากันดูจำนวนลูกบาศก์สัตว์บนกระดาน
     const best = Math.max(...entries.map(e => e.total));

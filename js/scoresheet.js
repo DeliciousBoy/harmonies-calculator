@@ -3,7 +3,7 @@ async function shareImage(id) {
     const game = stats.games.find(g => g.id === id);
     if (!game) return;
     const FONT = 'Mali';
-    await Promise.all([document.fonts.load(`700 24px ${FONT}`, 'กA1'), document.fonts.ready]).catch(() => {});
+    await Promise.all([document.fonts.load(`700 24px ${FONT}`, 'กA1'), document.fonts.ready]).catch(() => { });
     // สุ่มแบบมี seed: เกมเดิมได้ลายเส้นเดิมทุกครั้ง
     let seed = [...game.id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 2147483647, 7) || 7;
     const rand = (range = 1) => ((seed = seed * 48271 % 2147483647) / 2147483647 - 0.5) * 2 * range;
@@ -169,6 +169,7 @@ async function shareImage(id) {
 
 /** จากหน้าสรุปผล: บันทึกเกมก่อน แล้วสร้างรูป */
 function shareCurrentImage() {
+    if (!summaryEntries().some(e => e.total > 0)) return showToast(tr().noScoreStatus);
     saveGame(true);
     shareImage(stats.current);
 }

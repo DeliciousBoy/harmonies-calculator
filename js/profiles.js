@@ -4,13 +4,14 @@ const BACKUP_KEY = 'harmonies_last_backup';
 const P = (th, en) => (lang === 'th' ? th : en);
 let people = [];
 try { people = JSON.parse(localStorage.getItem(PEOPLE_KEY)) || []; } catch (e) { /* มีสำเนา _broken */ }
+people = people.filter(x => x?.name?.trim()); // ล้างรายชื่อว่างที่เคยถูกสร้างไว้
 
 const savePeople = () => { try { localStorage.setItem(PEOPLE_KEY, JSON.stringify(people)); } catch (e) { showToast(tr().toastSaveError); } };
 const isDefaultName = name => Object.values(I18N).some(t => new RegExp(`^${t.defaultPlayerPrefix.trim()}\\s*\\d+$`, 'i').test(name.trim()));
 
 /** รหัสประจำตัวจากชื่อ ชื่อตั้งต้น (ผู้เล่น 1) ไม่ถือเป็นคน */
 function pidFor(name) {
-    if (isDefaultName(name)) return undefined;
+    if (!name.trim() || name === '?' || isDefaultName(name)) return undefined;
     let person = people.find(x => nameKey(x.name) === nameKey(name));
     if (!person) {
         person = { id: `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, name: name.trim() };
@@ -47,6 +48,7 @@ function fillNameList() {
 
 /** เก็บเกมอัตโนมัติก่อนคะแนนถูกล้าง */
 function autoSave() {
+    if (stats.skip === scoreKey()) return; // ผู้ใช้ลบเกมนี้ไปแล้ว อย่าบันทึกกลับมา
     if (players.some(hasScoreData) && summaryEntries().some(e => e.total > 0)) saveGame(true);
 }
 
@@ -76,8 +78,10 @@ function openData() {
 }
 
 function backupAll() {
-    const data = { app: 'harmonies', schemaVersion: 1, exportedAt: new Date().toISOString(),
-        state: { lang, globalSettings: settings, players, activeMobilePlayerId: activeId }, games: stats.games, people };
+    const data = {
+        app: 'harmonies', schemaVersion: 1, exportedAt: new Date().toISOString(),
+        state: { lang, globalSettings: settings, players, activeMobilePlayerId: activeId }, games: stats.games, people
+    };
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
     link.download = `harmonies-backup-${data.exportedAt.slice(0, 10)}.json`;
@@ -132,7 +136,7 @@ navigator.storage?.persist?.();
 if (stats.games.filter(g => g.at > (localStorage.getItem(BACKUP_KEY) || '')).length >= 5) {
     showToast(P('มีเกมที่ยังไม่ได้สำรอง', 'Some games are not backed up'), { label: P('สำรองเลย', 'Back up'), onClick: backupAll });
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 
 /* ===================== แก้เกมย้อนหลัง ===================== */
 
