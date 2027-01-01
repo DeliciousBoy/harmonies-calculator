@@ -110,8 +110,10 @@ async function restoreAll(input) {
             loadData(); saveData();
         }
         renderAll(); fillNameList(); openData();
+        if (!$('stats-modal').classList.contains('hidden')) renderStats();
         showToast(fill(tr().toastImported, { n: added.length }));
     } catch (e) {
+        input.value = ''; // เลือกไฟล์เดิมซ้ำได้
         showToast(tr().toastImportError);
     }
 }

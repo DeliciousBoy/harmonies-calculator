@@ -20,7 +20,7 @@ function cleanGame(g) {
     if (!Array.isArray(g.players) || !g.players.length) return null;
     const players = g.players.slice(0, MAX_PLAYERS).map(p => ({
         name: String(p?.name || '?'), ...(p?.pid && p.pid !== 'undefined' && /^[\w-]+$/.test(p.pid) ? { pid: String(p.pid) } : {}), isWinner: !!p?.isWinner, total: int(p?.total), cubes: int(p?.cubes),
-        spiritType: SPIRITS[p?.spiritType] || p?.spiritType === 'custom' ? p.spiritType : 'none',
+        spiritType: Object.hasOwn(SPIRITS, p?.spiritType) || p?.spiritType === 'custom' ? p.spiritType : 'none',
         base: ints(p?.base, CATS), ...ints(p, EXTRA_CATS),
         // แต้มของการ์ดสัตว์แต่ละใบ เกมที่บันทึกไว้ก่อนหน้านี้ไม่มี
         animalCards: (Array.isArray(p?.animalCards) ? p.animalCards : []).map(int).filter(Boolean)
@@ -607,8 +607,7 @@ function renderStats() {
 
     const dataButtons = `
         <div class="actions">
-            <button type="button" onclick="exportGames()" class="btn art-card" ${stats.games.length ? '' : 'disabled'}>${withIcon('download', t.exportBtn)}</button>
-            <button type="button" onclick="$('import-file').click()" class="btn art-card">${withIcon('upload', t.importBtn)}</button>
+            <button type="button" onclick="openData()" class="btn art-card">${withIcon('users', t.playersDataBtn)}</button>
         </div>`;
     if (!stats.games.length) return void ($('stats-body').innerHTML = `<p class="sec-note">${t.statsEmpty}</p>${dataButtons}`);
 
@@ -637,7 +636,7 @@ function renderStats() {
             .map(([id, label]) => `<button type="button" onclick="setStats('tab','${id}')" aria-pressed="${tab === id}">${label}</button>`).join('')}</div></div>
         ${filterHtml(games.length)}${people}
         ${boards.size > 1 && tab !== 'history' ? `<p class="sec-note">${t.mixedBoards}</p>` : ''}
-        ${body}${tab === 'history' ? dataButtons : ''}`;
+        ${body}${dataButtons}`;
     const panel = $('stats-body').querySelector('.f-panel');
     if (panel && scrolled) panel.scrollTop = scrolled;
     if (focused) $('stats-body').querySelector(`[data-f="${focused}"]`)?.focus({ preventScroll: true });
@@ -647,7 +646,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && statsView?.filtersOpen) toggleFilters(false);
 });
 
-/* ===================== ลบ / แชร์ / ส่งออก / นำเข้า ===================== */
+/* ===================== ลบ / แชร์ ===================== */
 
 function deleteGame(id) {
     const removed = stats.games.find(g => g.id === id);
@@ -674,32 +673,5 @@ async function shareGame(id) {
         showToast(tr().toastCopied);
     } catch (e) {
         if (e.name !== 'AbortError') showToast(tr().toastShareError);
-    }
-}
-
-function exportGames() {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([JSON.stringify({ games: stats.games }, null, 2)], { type: 'application/json' }));
-    link.download = `harmonies-games-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(link.href);
-}
-
-/** รวมกับข้อมูลเดิม: เกมที่ id ซ้ำไม่เพิ่ม */
-async function importGames(input) {
-    const file = input.files[0];
-    input.value = '';
-    if (!file) return;
-    try {
-        const known = new Set(stats.games.map(g => g.id));
-        const added = JSON.parse(await file.text()).games.map(cleanGame).filter(g => g && !known.has(g.id));
-        stats.games = [...stats.games, ...added].sort((a, b) => b.at.localeCompare(a.at));
-        linkGames();
-        fillNameList();
-        if (!persistStats()) return;
-        renderStats();
-        showToast(fill(tr().toastImported, { n: added.length }));
-    } catch (e) {
-        showToast(tr().toastImportError);
     }
 }

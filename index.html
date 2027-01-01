@@ -13,7 +13,7 @@
     <link rel="icon" type="image/png" sizes="512x512" href="favicon.webp">
     <meta name="theme-color" content="#2b9654">
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="apple-touch-icon" href="favicon.webp">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="stylesheet" href="css/style.css">
 </head>
 
@@ -75,8 +75,6 @@
                             role="switch" class="switch-row art-card"></button>
                     </div>
                 </section>
-                <button type="button" id="btn-open-data" class="btn art-card" data-t="playersDataBtn"
-                    onclick="modal('settings-modal', false); openData()"></button>
             </div>
             <div class="modal-foot">
                 <button type="button" onclick="modal('settings-modal', false); askReset()" id="btn-reset"
@@ -119,8 +117,6 @@
                     class="art-card step-btn"></button>
             </div>
             <div id="stats-body" class="modal-body"></div>
-            <input type="file" id="import-file" accept=".json,application/json" onchange="importGames(this)"
-                class="hidden">
         </div>
     </div>
 

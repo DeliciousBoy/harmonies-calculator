@@ -2505,10 +2505,6 @@ html[lang="en"] #settings-modal .switch-row[aria-checked="false"] .switch-label:
     cursor: pointer;
 }
 
-#btn-open-data {
-    width: 100%;
-    min-height: 40px;
-}
 
 /* ปุ่มกู้คืนเป็น label: จัดข้อความให้อยู่กลางเหมือน button */
 #data-modal .modal-foot .btn {

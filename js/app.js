@@ -261,6 +261,8 @@ function addAnimal(points) {
     if (players.reduce((s, p) => s + p.animals.length, 0) >= ANIMAL_CARDS) return showToast(tr().animalCardLimit);
     current().animals.push(points);
     saveAndRenderPlayers();
+    // เลื่อนไปท้ายแถวให้เห็นใบที่เพิ่งเพิ่ม
+    $('players-container').querySelectorAll('.chip-row').forEach(el => { el.scrollLeft = el.scrollWidth; });
 }
 
 function removeAnimal(index) {
@@ -659,14 +661,14 @@ function expansionSections(totals) {
     if (settings.sanctuariesEnabled) {
         list.push({
             id: 'sanctuaries', title: t.sanctuariesTitle, color: '#9a6232', icon: 'landmark', score: totals.sanctuaries,
-            body: chipHtml(sanctuaryArt(settings.board), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3) + ruleToggle('sanctuaries', t.sanctuaryRule)
+            body: tile(sanctuaryArt(settings.board), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3) + ruleToggle('sanctuaries', t.sanctuaryRule)
         });
     }
     if (settings.whispersEnabled) {
         list.push({
             id: 'whispers', title: t.whispersTitle, color: '#7e46c4', icon: 'ear', score: totals.whispers,
-            body: chipHtml(whisperArt(false), t.whispersSoloLabel, 'whispers', 'solo', 2)
-                + chipHtml(whisperArt(true), t.whispersSharedLabel, 'whispers', 'shared', 5) + ruleToggle('whispers', t.whispersHint)
+            body: tile(whisperArt(false), t.whispersSoloLabel, 'whispers', 'solo', 2)
+                + tile(whisperArt(true), t.whispersSharedLabel, 'whispers', 'shared', 5) + ruleToggle('whispers', t.whispersHint)
         });
     }
     return list;
@@ -825,7 +827,11 @@ function renderPlayers() {
         ...(settings.spiritsEnabled ? [spiritSection(totals)] : []),
         ...expansionSections(totals)
     ];
+    // จำตำแหน่งเลื่อนไว้ ไม่ให้เด้งกลับต้นแถวเมื่อวาดใหม่
+    const scrollers = () => $('players-container').querySelectorAll('.chip-row, .pad-sheet .modal-body');
+    const scrolled = [...scrollers()].map(el => [el.scrollLeft, el.scrollTop]);
     $('players-container').innerHTML = `<div class="sections">${sectionColumns(sections)}</div>`;
+    scrollers().forEach((el, i) => { if (scrolled[i]) [el.scrollLeft, el.scrollTop] = scrolled[i]; });
     renderTabs();
 }
 
