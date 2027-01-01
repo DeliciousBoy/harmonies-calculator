@@ -13,24 +13,24 @@ const SPIRITS = {
     },
     mountain_goat: {
         category: 'mountains', name: ['แพะภูเขา', 'Mountain Goat'],
-        fields: [[4, 'ss', 1, ['ภูเขาสูง 2-3 ชั้น (x4)', '2- or 3-Level Mountains (x4)'], ['mountains2', 'mountains3']]]
+        fields: [[4, 'ss', 1, ['ภูเขาสูง 2-3 ชั้น (x4)', '2- or 3-Level Mountains (x4)']]]
     },
     // Ibong Adarna: การ์ดโปรโมอาร์ตใหม่ กติกาเดียวกับ mountain_goat
     ibong_adarna: {
         category: 'mountains', name: ['อีบง อดาร์นา (โปรโม)', 'Ibong Adarna (promo)'],
-        fields: [[4, 'ss', 1, ['ภูเขาสูง 2-3 ชั้น (x4)', '2- or 3-Level Mountains (x4)'], ['mountains2', 'mountains3']]]
+        fields: [[4, 'ss', 1, ['ภูเขาสูง 2-3 ชั้น (x4)', '2- or 3-Level Mountains (x4)']]]
     },
     marmot: {
         category: 'mountains', name: ['มาร์มอต', 'Marmot'],
-        fields: [[3, 's', 1, ['ภูเขา 1-2 ชั้น (x3)', '1-2 Level Mountains (x3)'], ['mountains1', 'mountains2']], [1, 'sss', 1, ['ภูเขา 3 ชั้น (x1)', '3-Level Mountains (x1)'], ['mountains3']]]
+        fields: [[3, 's', 1, ['ภูเขา 1-2 ชั้น (x3)', '1-2 Level Mountains (x3)']], [1, 'sss', 1, ['ภูเขา 3 ชั้น (x1)', '3-Level Mountains (x1)']]]
     },
     deer: {
         category: 'trees', name: ['กวาง', 'Deer'],
-        fields: [[4, 'bg', 1, ['ต้นไม้สูง 2-3 ชั้น (x4)', '2- or 3-Level Trees (x4)'], ['trees2', 'trees3']]]
+        fields: [[4, 'bg', 1, ['ต้นไม้สูง 2-3 ชั้น (x4)', '2- or 3-Level Trees (x4)']]]
     },
     owl: {
         category: 'trees', name: ['นกฮูก', 'Owl'],
-        fields: [[3, 'g', 1, ['ต้นไม้ 1-2 ชั้น (x3)', '1-2 Level Trees (x3)'], ['trees1', 'trees2']], [1, 'bbg', 1, ['ต้นไม้ 3 ชั้น (x1)', '3-Level Trees (x1)'], ['trees3']]]
+        fields: [[3, 'g', 1, ['ต้นไม้ 1-2 ชั้น (x3)', '1-2 Level Trees (x3)']], [1, 'bbg', 1, ['ต้นไม้ 3 ชั้น (x1)', '3-Level Trees (x1)']]]
     },
     cat: {
         category: 'buildings', name: ['แมว', 'Cat'],
@@ -104,10 +104,8 @@ const TEXT = {
     winnerBadge: ['ผู้ชนะ', 'Winner'],
     coWinnerBadge: ['ชนะร่วมกัน', 'Co-Winner'],
     noScoreStatus: ['ยังไม่เริ่มนับคะแนน', 'No Scores Entered'],
-    soloNext: ['อีก {n} แต้มได้ดวงอาทิตย์เพิ่ม', '{n} more pts for the next sun'],
     soloRecord: ['สถิติใหม่! เดิม {n} แต้ม', 'New record! Previous: {n} pts'],
     soloBest: ['สถิติเดิมของกระดานและวิญญาณนี้ {n} แต้ม', 'Best with this board and spirit: {n} pts'],
-    soloNoBoard: ['คู่มือไม่มีโบนัสของกระดานด้านนี้ จึงไม่บวกเพิ่ม', 'No rulebook bonus for this board side'],
     soloNoSpirit: ['ยังไม่รวมโบนัสของวิญญาณใบนี้', 'This spirit\'s bonus is not included yet'],
     tiebreakerTitle: ['กรณีคะแนนเท่ากัน', 'Tiebreaker'],
     tiebreakerDesc: ['ใครวางลูกบาศก์สัตว์บนกระดานมากกว่าชนะ ถ้ายังเท่ากัน ชนะร่วมกัน', 'Most Animal cubes on the board wins. Still tied: shared victory.'],
@@ -176,8 +174,6 @@ const TEXT = {
     filterUsed: ['ใช้', 'On'],
     filterUnused: ['ไม่ใช้', 'Off'],
     filterShow: ['ดู {n} เกม', 'Show {n} games'],
-    spiritLinked: ['ดึงจากหมวด{name}', 'From {name}'],
-    spiritUseLinked: ['ใช้ค่าจากหมวด{name} ({n})', 'Use {name} count ({n})'],
     trendRecent: ['คะแนน 10 เกมล่าสุด', 'Last 10 games'],
     trendOpen: ['ดูเกมนี้', 'View game'],
     recordsTitle: ['สถิติสูงสุดรายหมวด', 'Category records'],

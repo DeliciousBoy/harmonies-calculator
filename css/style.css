@@ -1200,14 +1200,6 @@ footer .page {
     stroke: var(--ink);
 }
 
-.link-btn {
-    min-height: 28px;
-    font-size: .75rem;
-    font-weight: 700;
-    text-align: left;
-    text-decoration: underline;
-}
-
 .pick-scores {
     display: flex;
     flex-wrap: wrap;
@@ -2483,4 +2475,22 @@ main.page {
     max-width: 100%;
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.link-btn {
+    min-height: 28px;
+    font-size: .75rem;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+}
+
+/* ตัวอย่างสองความสูง: ช่องกว้างขึ้นให้เห็นชัด */
+.chip-add svg.tower-pair {
+    width: 124px !important;
+    height: 48px !important;
+}
+
+.chip-add:has(.tower-pair) {
+    min-width: 136px;
 }

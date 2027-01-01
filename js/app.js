@@ -16,7 +16,6 @@ const CATS = Object.keys(TERRAIN);
 const LEVELS = { trees: ['trees1', 'trees2', 'trees3'], mountains: ['mountains1', 'mountains2', 'mountains3'] };
 const COUNT_KEYS = [...LEVELS.trees, ...LEVELS.mountains, 'fieldGroups', 'buildings', 'water'];
 const SPIRIT_KEYS = ['countA', 'countB']; // ตรงกับลำดับ fields ใน SPIRITS
-const SPIRIT_MANUAL = ['manualA', 'manualB']; // 1 = ผู้เล่นแก้เลขเอง ไม่ดึงจากหมวดหลัก
 
 let lang = 'th';
 let settings;
@@ -77,7 +76,7 @@ function makePlayer(n, raw) {
         // ข้อมูลเดิมที่กรอกเลขไว้แล้วถือว่าแก้เอง จะได้ไม่ถูกเขียนทับ
         spirit: {
             ...ints(raw?.spirit, SPIRIT_KEYS),
-            ...Object.fromEntries(SPIRIT_MANUAL.map((key, i) => [key, int(raw?.spirit?.[key] ?? (int(raw?.spirit?.[SPIRIT_KEYS[i]]) ? 1 : 0))])), type: Object.hasOwn(SPIRITS, type) ? type : 'none'
+            type: Object.hasOwn(SPIRITS, type) ? type : 'none'
         },
         sanctuaries: ints(raw?.sanctuaries, ['spaces']),
         whispers: ints(raw?.whispers, ['solo', 'shared'])
@@ -124,17 +123,6 @@ function terrainMults(board) {
     };
 }
 
-const linkedCount = (p, keys) => keys.reduce((s, key) => s + p.counts[key], 0);
-
-/** ดึงจากต้นไม้/ภูเขาแยกตามชั้น: แก้ที่ช่องแยกได้เลย */
-const isLevelLink = link => !!link?.every(key => /^(trees|mountains)[123]$/.test(key));
-
-/** จำนวนที่ใช้คิดแต้มวิญญาณ: ดึงจากหมวดหลักถ้าดึงได้และยังไม่ได้แก้เอง */
-function spiritCount(p, i) {
-    const link = SPIRITS[p.spirit.type].fields[i][4];
-    return link && (isLevelLink(link) || !p.spirit[SPIRIT_MANUAL[i]]) ? linkedCount(p, link) : p.spirit[SPIRIT_KEYS[i]];
-}
-
 /** แม่น้ำ: 0–1 = 0 | 2–6 ตามตาราง | เกิน 6 ได้ +4 ต่อช่อง */
 const riverScore = len => len < 2 ? 0 : len <= 6 ? [2, 5, 8, 11, 15][len - 2] : 15 + (len - 6) * 4;
 
@@ -149,7 +137,7 @@ function calcTotals(p) {
         buildings: c.buildings * M.buildings,
         water: settings.board === 'B' ? Math.max(c.water, 1) * 5 : riverScore(c.water)
     };
-    const spirit = (SPIRITS[p.spirit.type]?.fields || []).reduce((s, [mult], i) => s + spiritCount(p, i) * mult, 0);
+    const spirit = (SPIRITS[p.spirit.type]?.fields || []).reduce((s, [mult], i) => s + p.spirit[SPIRIT_KEYS[i]] * mult, 0);
     const animals = p.animals.reduce((s, n) => s + n, 0);
     const sanctuaries = settings.sanctuariesEnabled ? p.sanctuaries.spaces * 3 : 0;
     const whispers = settings.whispersEnabled ? p.whispers.solo * 2 + p.whispers.shared * 5 : 0;
@@ -238,13 +226,6 @@ function finishRename(id) {
 function setValue(group, key, val) {
     const p = current();
     p[group][key] = int(val);
-    if (group === 'spirit' && SPIRIT_KEYS.includes(key)) p.spirit[SPIRIT_MANUAL[SPIRIT_KEYS.indexOf(key)]] = 1;
-    saveData();
-    renderPlayers();
-}
-
-function relinkSpirit(i) {
-    current().spirit[SPIRIT_MANUAL[i]] = 0;
     saveData();
     renderPlayers();
 }
@@ -379,6 +360,18 @@ function towerArt(colors, h = 8) {
     return art(hexCell(26, 46, 25, 9)
         + [...colors].map((c, i) => tokenSide(26, 46 - h - i * h, c, 13, 5.5, h)).join('')
         + tokenTop(26, 46 - h - top * h, colors[top], 13, 5.5));
+}
+
+// วิญญาณที่นับได้ 2 ความสูง (เช่น 1-2 ชั้น): ความสูงที่สองคู่กับกองแรก
+const SECOND_HEIGHT = { g: 'bg', bg: 'bbg', s: 'ss', ss: 'sss' };
+
+/** กองตัวอย่างสองความสูงคู่กัน คั่นด้วย "or" = นับได้ทั้งสองแบบ */
+function towerPairArt(a, b) {
+    const tower = (x, colors) => hexCell(x, 46, 25, 9)
+        + [...colors].map((c, i) => tokenSide(x, 38 - i * 8, c, 13, 5.5, 8)).join('')
+        + tokenTop(x, 38 - (colors.length - 1) * 8, colors[colors.length - 1], 13, 5.5);
+    return `<svg width="124" height="48" viewBox="0 8 134 50" aria-hidden="true" class="ic tower-pair">${tower(27, a)}`
+        + `<text x="67" y="42" text-anchor="middle" font-size="15" font-weight="700" fill="${INK}">or</text>${tower(107, b)}</svg>`;
 }
 
 /* ช่องติดกันใช้ขอบร่วมกันเหมือนบนกระดาน: ช่องข้างเคียงเยื้อง x = 1.5 × rx และ y = ry
@@ -582,17 +575,6 @@ function animalSection(totals) {
 const spiritName = key => key === 'custom' ? tr().spiritCustom : SPIRITS[key].name[lang === 'th' ? 0 : 1];
 const fieldLabel = field => field[3][lang === 'th' ? 0 : 1];
 
-/** บอกว่าเลขมาจากหมวดไหน หรือให้กดกลับไปใช้ค่าจากหมวดหลักถ้าแก้เองไว้ */
-function linkNote(field, i) {
-    const link = field[4];
-    if (!link) return '';
-    const name = catName(SPIRITS[current().spirit.type].category);
-    return current().spirit[SPIRIT_MANUAL[i]]
-        ? `<button type="button" class="link-btn" onclick="relinkSpirit(${i})">${fill(tr().spiritUseLinked, { name, n: linkedCount(current(), link) })}</button>`
-        : `<span>${fill(tr().spiritLinked, { name })}</span>`;
-}
-
-/** ปุ่มแยกตามความสูง ใช้ค่าเดียวกับหมวดต้นไม้/ภูเขา */
 /** ทุ่งหญ้าแบบใน rulebook: โทเคน 2 อันติดกัน + อันจาง "+" (มีมากกว่านี้ก็ได้) */
 function fieldArt() {
     const disc = (x, y) => token(x, y - 4, 'y', 10, 5, 5);
@@ -610,16 +592,6 @@ function buildingArt(min) {
     return cellsArt(cells).replace(/^<svg[^>]*>/, '<svg width="72" height="58" viewBox="-2 3 68 53" aria-hidden="true" class="ic">');
 }
 
-function levelTiles([mult, , , , link]) {
-    return link.map(key => {
-        const n = Number(key.slice(-1));
-        const tower = key.startsWith('trees') ? ['g', 'bg', 'bbg'][n - 1] : 's'.repeat(n);
-        const label = tr()[`level${n}Label`];
-        return chipHtml(towerArt(tower), label, 'counts', key, mult, current().counts[key]);
-    }).join('');
-}
-
-
 /** [จำนวนช่องขั้นต่ำ, ช่องจาง: '+' = ขึ้นไป, 'opt' = มีหรือไม่มีก็ได้] */
 const CONDITION = {
     butterfly: [[1, '+']], cat: [[1, '+']], crane: [[2, '+']], dragonfly: [[2, '+']],
@@ -634,6 +606,7 @@ const CONDITION_CELLS = {
 function conditionArt(type, i, [, colors, size]) {
     if (type === 'trex') return trexArt();
     if (type === 'ibong_adarna') type = 'mountain_goat';
+    if (['trees', 'mountains'].includes(SPIRITS[type].category) && SECOND_HEIGHT[colors]) return towerPairArt(colors, SECOND_HEIGHT[colors]);
     const rule = CONDITION[type]?.[i];
     if (!rule) return spiritArt(colors, size);
     const [min, extra] = rule;
@@ -670,8 +643,7 @@ function spiritSection(totals) {
     let body = `<button type="button" ${open} class="next-btn is-dashed">${t.chooseSpiritLabel}</button>`;
     if (type !== 'none') {
         const controls = SPIRITS[type].fields.map((f, i) =>
-            isLevelLink(f[4]) ? levelTiles(f)
-                : chipHtml(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
+            chipHtml(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], current().spirit[SPIRIT_KEYS[i]])).join('');
         body = `<div class="spirit-line">${controls}
     <div class="spirit-info"><b>${spiritName(type)}</b>
         <button type="button" ${open} class="art-card spirit-change">${t.changeLabel}</button></div></div>`;
@@ -901,14 +873,11 @@ function soloHtml(total) {
     const board = SUN_BOARD[settings.board];
     const spirit = type === 'none' ? 2 : SUN_SPIRIT[type];
     const suns = SUN_STEPS.filter(n => total >= n).length + (board || 0) + (spirit || 0);
-    const next = SUN_STEPS.find(n => total < n);
     const old = stats.games.filter(g => g.id !== stats.current && g.players.length === 1
         && g.board === settings.board && g.players[0].spiritType === type).map(g => g.players[0].total);
     const best = old.length ? Math.max(...old) : null;
     const notes = [
-        next ? fill(t.soloNext, { n: next - total }) : '',
         best === null ? '' : total > best ? fill(t.soloRecord, { n: best }) : fill(t.soloBest, { n: best }),
-        board === undefined ? t.soloNoBoard : '',
         spirit === undefined ? t.soloNoSpirit : ''
     ].filter(Boolean);
     return `<p class="sheet-result" role="status">Solo · ☀ ${suns}</p>
