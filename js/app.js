@@ -236,7 +236,6 @@ function finishRename(id) {
 
 function setValue(group, key, val) {
     const p = current();
-    if (key === 'water') trackFrom = p.counts.water;
     p[group][key] = int(val);
     if (group === 'spirit' && SPIRIT_KEYS.includes(key)) p.spirit[SPIRIT_MANUAL[SPIRIT_KEYS.indexOf(key)]] = 1;
     saveData();
@@ -447,7 +446,6 @@ function whisperArt(shared) {
 
 /* ===================== การ์ดสัตว์และการแตะ ===================== */
 
-const desktopQuery = window.matchMedia('(min-width: 1024px)');
 let animalPadOpen = false;
 
 /* หลังการแตะที่ทำให้ปุ่มย้ายตำแหน่ง ให้เมินการแตะซ้ำช่วงสั้น ๆ */
@@ -466,11 +464,6 @@ function ruleToggle(id, text) {
         <span id="rule-${id}" role="tooltip" class="rule-bubble">${text}</span></span>`;
 }
 
-/** แถวกรอกค่า: ปุ่มโทเคน (+ แต้มต่อชิ้น เมื่อส่ง mult) */
-function row(picture, label, group, key, mult, value = current()[group][key], extra = '') {
-    return chipHtml(picture, label, group, key, mult, value, extra);
-}
-
 /** ปุ่มโทเคนแบบเดียวทุกหมวด: แตะ = +1, มุมขวา = จำนวน, ปุ่ม − โผล่เมื่อมากกว่า 0 */
 function chipHtml(picture, label, group, key, mult, v, extra = '') {
     const set = n => `setValue('${group}','${key}',${n})`;
@@ -485,59 +478,7 @@ function chipHtml(picture, label, group, key, mult, v, extra = '') {
 
 const tile = (picture, label, group, key, mult) => chipHtml(picture, label, group, key, mult, current()[group][key]);
 
-/* ===== แม่น้ำ / เกาะ: แตะช่องหกเหลี่ยมเพื่อนับ 1–6 ===== */
-
-/** จำนวนก่อนเปลี่ยน ใช้เล่นแอนิเมชันวาง/หยิบครั้งเดียว แล้วล้างหลัง render */
-let trackFrom = null;
-
-function trackCell(v, len, x, y, color, label) {
-    const piece = token(x, y - 4, color, 17, 8, 8);
-    const number = cls => `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${INK}" class="${cls}">${v}</text>`;
-    let content = number('');
-    if (v <= len) {
-        const fresh = trackFrom !== null && v > trackFrom;
-        content = `<g class="${fresh ? 'drop-in' : ''}" style="animation-delay:${fresh ? (v - trackFrom - 1) * 90 : 0}ms">${piece}</g>`;
-    } else if (trackFrom !== null && v <= Math.min(trackFrom, 6)) {
-        // หยิบออกจากช่องท้ายสุดก่อน
-        content = number('fade-in') + `<g class="lift-out" style="animation-delay:${(Math.min(trackFrom, 6) - v) * 70}ms">${piece}</g>`;
-    }
-    return `<g class="track-cell" role="button" tabindex="0" data-track="${v}" aria-pressed="${len === v}" aria-label="${label} ${v}"
-        onclick="tapTrack(${v})" onkeydown="onTrackKey(event,${v})">${hexCell(x, y, 30, 22)}${content}</g>`;
-}
-
-function tapTrack(v) {
-    const len = current().counts.water;
-    navigator.vibrate?.(30);
-    // แตะชิ้นสุดท้ายซ้ำ = หยิบออกหนึ่งชิ้น
-    setValue('counts', 'water', len === v || (v === 6 && len > 6) ? v - 1 : v);
-    document.querySelector(`[data-track="${v}"]`)?.focus({ preventScroll: true });
-}
-
-function onTrackKey(e, v) {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    tapTrack(v);
-}
-
-function riverCells(len, label) {
-    return [1, 2, 3, 4, 5, 6].map(v => trackCell(v, len, 32 + (v - 1) * 45, v % 2 ? 38 : 60, 'u', label)).join('');
-}
-
-/** แผนที่เกาะ 5 คอลัมน์: เกาะ 6 ช่องอยู่ขอบบน/ล่าง (ไล่ตามเข็ม) น้ำอยู่ระหว่างกลาง */
-function islandCells(len, label) {
-    const slots = [[0, 0], [2, 0], [4, 0], [4, 2], [2, 2], [0, 2]];
-    const at = (c, r) => [30 + c * 45, 22 + r * 44 + (c % 2 ? 22 : 0)];
-    let water = '';
-    for (let c = 0; c < 5; c++) {
-        for (let r = 0; r < (c % 2 ? 2 : 3); r++) {
-            if (slots.some(([sc, sr]) => sc === c && sr === r)) continue;
-            const [x, y] = at(c, r);
-            water += hexCell(x, y, 30, 22) + token(x, y - 4, 'u', 17, 8, 8);
-        }
-    }
-    // โทเคนบนเกาะสลับภูมิประเทศให้เหมือนกระดานจริง
-    return water + slots.map(([c, r], i) => trackCell(i + 1, len, ...at(c, r), 'gysgry'[i], label)).join('');
-}
+/* ===== ภาพแม่น้ำ / เกาะ ===== */
 
 const numberBadge = (x, y, n) => `<circle cx="${x}" cy="${y}" r="6" fill="#fffef9" stroke="${INK}" stroke-width="1.25"/>`
     + `<text x="${x}" y="${y + 3.2}" text-anchor="middle" font-size="9" font-weight="800" fill="${INK}">${n}</text>`;
@@ -706,9 +647,8 @@ function spiritSection(totals) {
     let body = `<button type="button" ${open} class="next-btn is-dashed">${t.chooseSpiritLabel}</button>`;
     if (type !== 'none') {
         const controls = SPIRITS[type].fields.map((f, i) =>
-            // รองรับปุ่มแยกตามชั้น ถ้าใส่ patch spirit-levels แล้ว
-            typeof isLevelLink === 'function' && isLevelLink(f[4]) ? levelTiles(f)
-                : row(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
+            isLevelLink(f[4]) ? levelTiles(f)
+                : chipHtml(conditionArt(type, i, f), fieldLabel(f), 'spirit', SPIRIT_KEYS[i], f[0], spiritCount(current(), i), linkNote(f, i))).join('');
         body = `<div class="spirit-line">${controls}
     <div class="spirit-info"><b>${spiritName(type)}</b>
         <button type="button" ${open} class="art-card spirit-change">${t.changeLabel}</button></div></div>`;
@@ -722,14 +662,14 @@ function expansionSections(totals) {
     if (settings.sanctuariesEnabled) {
         list.push({
             id: 'sanctuaries', title: t.sanctuariesTitle, color: '#9a6232', icon: 'landmark', score: totals.sanctuaries,
-            body: row(sanctuaryArt(settings.board), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3) + ruleToggle('sanctuaries', t.sanctuaryRule)
+            body: chipHtml(sanctuaryArt(settings.board), t.sanctuarySpacesLabel, 'sanctuaries', 'spaces', 3) + ruleToggle('sanctuaries', t.sanctuaryRule)
         });
     }
     if (settings.whispersEnabled) {
         list.push({
             id: 'whispers', title: t.whispersTitle, color: '#7e46c4', icon: 'ear', score: totals.whispers,
-            body: row(whisperArt(false), t.whispersSoloLabel, 'whispers', 'solo', 2)
-                + row(whisperArt(true), t.whispersSharedLabel, 'whispers', 'shared', 5) + ruleToggle('whispers', t.whispersHint)
+            body: chipHtml(whisperArt(false), t.whispersSoloLabel, 'whispers', 'solo', 2)
+                + chipHtml(whisperArt(true), t.whispersSharedLabel, 'whispers', 'shared', 5) + ruleToggle('whispers', t.whispersHint)
         });
     }
     return list;
@@ -889,7 +829,6 @@ function renderPlayers() {
         ...expansionSections(totals)
     ];
     $('players-container').innerHTML = `<div class="sections">${sectionColumns(sections)}</div>`;
-    trackFrom = null;
     renderTabs();
 }
 
@@ -994,8 +933,6 @@ document.addEventListener('pointerdown', e => {
     };
     events.forEach(name => el.addEventListener(name, release));
 });
-
-desktopQuery.addEventListener('change', renderPlayers);
 
 loadData();
 document.documentElement.lang = lang;

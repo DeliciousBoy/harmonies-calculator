@@ -119,11 +119,6 @@ button.press.is-pressed {
     color: var(--red);
 }
 
-.is-off {
-    opacity: .4;
-    cursor: not-allowed;
-}
-
 header button,
 .modal-foot button,
 .actions button {
@@ -382,13 +377,6 @@ footer .page {
     font-weight: 700;
 }
 
-.name-row {
-    display: flex;
-    gap: .5rem;
-    margin-bottom: .75rem;
-    max-width: 32rem;
-}
-
 .name-input {
     flex: 1;
     min-width: 0;
@@ -404,18 +392,6 @@ footer .page {
     border-radius: 14px;
     overflow: hidden;
     background: var(--paper);
-}
-
-.sec-head {
-    width: 100%;
-    min-height: 60px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-    padding: .25rem .75rem .25rem 1rem;
-    box-shadow: inset 5px 0 0 var(--c);
-    text-align: left;
 }
 
 .sec-title {
@@ -464,33 +440,6 @@ footer .page {
     font-variant-numeric: tabular-nums;
 }
 
-.entry-row {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    min-height: 56px;
-}
-
-.entry-label {
-    flex: 1;
-    min-width: 0;
-    font-size: .8rem;
-    font-weight: 700;
-    line-height: 1.35;
-}
-
-.entry-label span {
-    display: block;
-    font-weight: 400;
-    color: var(--muted);
-}
-
-.stepper {
-    display: flex;
-    align-items: center;
-    gap: .25rem;
-}
-
 .step-btn {
     flex: none;
     width: 44px;
@@ -499,18 +448,6 @@ footer .page {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-}
-
-.step-plus {
-    background: color-mix(in srgb, var(--c) 30%, var(--paper));
-}
-
-.step-input {
-    width: 2.25rem;
-    height: 44px;
-    text-align: center;
-    font-size: 1.25rem;
-    font-weight: 800;
 }
 
 .next-btn {
@@ -534,99 +471,6 @@ footer .page {
     min-height: 32px;
     font-size: .75rem;
     color: var(--muted);
-}
-
-.rule-text {
-    font-size: .75rem;
-    line-height: 1.6;
-    color: var(--muted);
-    background: var(--cream);
-    border-radius: 10px;
-    padding: .5rem .75rem;
-}
-
-.hex-track {
-    width: 100%;
-    max-width: 360px;
-    margin: 0 auto;
-}
-
-.track-cell {
-    cursor: pointer;
-    outline: none;
-}
-
-.track-cell:focus-visible>path:first-child {
-    stroke-width: 3;
-}
-
-.drop-in {
-    animation: drop-in .45s ease-in both;
-}
-
-.lift-out {
-    pointer-events: none;
-    animation: lift-out .35s ease-in both;
-}
-
-.fade-in {
-    animation: fade-in .35s ease-in both;
-}
-
-@keyframes drop-in {
-    0% {
-        opacity: 0;
-        transform: translateY(-22px);
-    }
-
-    60% {
-        opacity: 1;
-        transform: translateY(2px);
-    }
-
-    80% {
-        transform: translateY(-4px);
-    }
-
-    100% {
-        transform: none;
-    }
-}
-
-@keyframes lift-out {
-    from {
-        opacity: 1;
-        transform: none;
-    }
-
-    to {
-        opacity: 0;
-        transform: translateY(-26px);
-    }
-}
-
-@keyframes fade-in {
-
-    0%,
-    50% {
-        opacity: 0;
-    }
-
-    100% {
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-    .drop-in,
-    .fade-in {
-        animation: none;
-    }
-
-    .lift-out {
-        display: none;
-    }
 }
 
 .chip-row {
@@ -659,13 +503,6 @@ footer .page {
     font-weight: 700;
 }
 
-.spirit-current {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-}
-
 .spirit-change {
     min-height: 40px;
     padding: 0 .875rem;
@@ -680,10 +517,6 @@ footer .page {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: .875rem;
         align-items: start;
-    }
-
-    .sec-head {
-        cursor: default;
     }
 }
 
@@ -1931,16 +1764,6 @@ details.sum-card[open]>summary::after {
     font-size: 1.125rem;
 }
 
-.spirit-row {
-    display: grid;
-    grid-template-columns: 30px repeat(2, minmax(0, 1fr));
-    gap: .375rem;
-}
-
-.spirit-row>svg {
-    align-self: center;
-}
-
 .spirit-choice {
     min-height: 50px;
     padding: .25rem .375rem;
@@ -2014,20 +1837,9 @@ main.page {
     border: 0;
 }
 
-.score-rows .entry-row,
-.score-rows .spirit-current {
-    flex: 1 1 18rem;
-}
-
 .score-rows .sec-note,
-.score-rows .rule-text,
 .score-rows .next-btn {
     flex-basis: 100%;
-}
-
-.score-rows .hex-track {
-    margin: 0;
-    max-width: 270px;
 }
 
 .score-rows .rule-btn {
@@ -2227,10 +2039,6 @@ main.page {
     font-size: .875rem;
 }
 
-.score-rows .spirit-current {
-    flex-basis: 100%;
-}
-
 .score-side {
     display: grid;
     gap: .875rem;
@@ -2273,19 +2081,6 @@ main.page {
 
 .chip-note {
     max-width: 96px;
-}
-
-.color-dots {
-    display: flex;
-    justify-content: center;
-    gap: 4px;
-    margin-top: .375rem;
-}
-
-.color-dots i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
 }
 
 /* แป้นการ์ดสัตว์ */
@@ -2344,7 +2139,8 @@ main.page {
 /* หมวดที่กติกาเปลี่ยน (กระดาน D) */
 .sec.is-changed {
     position: relative;
-    box-shadow: inset 0 0 0 2px var(--c); /* ไม่กินพื้นที่ คะแนนจึงอยู่แนวเดียวกับหมวดอื่น */
+    box-shadow: inset 0 0 0 2px var(--c);
+    /* ไม่กินพื้นที่ คะแนนจึงอยู่แนวเดียวกับหมวดอื่น */
 }
 
 .sec-corner {
@@ -2415,7 +2211,7 @@ main.page {
     transform: rotate(45deg);
 }
 
-.rule-btn:focus + .rule-bubble {
+.rule-btn:focus+.rule-bubble {
     visibility: visible;
 }
 
@@ -2646,7 +2442,7 @@ html[lang="en"] #settings-modal .switch-row[aria-checked="false"] .switch-label:
     text-align: left;
 }
 
-#spirit-picker .spirit-choice > svg {
+#spirit-picker .spirit-choice>svg {
     flex: none;
     width: 28px;
 }
@@ -2669,13 +2465,50 @@ html[lang="en"] #settings-modal .switch-row[aria-checked="false"] .switch-label:
 }
 
 /* ผู้เล่นและข้อมูล */
-.person-row { display: flex; align-items: center; gap: .5rem; margin-bottom: .375rem; font-size: .8125rem; }
-.person-row input { flex: 1; min-width: 0; padding: .5rem .625rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font: inherit; font-size: 1rem; }
-.backup-note { margin: .75rem 0 0; font-size: .75rem; color: var(--muted); }
-#data-modal .modal-card { max-width: 440px; }
-#data-modal .modal-foot { display: flex; gap: .5rem; }
-#data-modal .modal-foot .btn { flex: 1; min-height: 40px; cursor: pointer; }
-#btn-open-data { width: 100%; min-height: 40px; }
+.person-row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .375rem;
+    font-size: .8125rem;
+}
+
+.person-row input {
+    flex: 1;
+    min-width: 0;
+    padding: .5rem .625rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.backup-note {
+    margin: .75rem 0 0;
+    font-size: .75rem;
+    color: var(--muted);
+}
+
+#data-modal .modal-card {
+    max-width: 440px;
+}
+
+#data-modal .modal-foot {
+    display: flex;
+    gap: .5rem;
+}
+
+#data-modal .modal-foot .btn {
+    flex: 1;
+    min-height: 40px;
+    cursor: pointer;
+}
+
+#btn-open-data {
+    width: 100%;
+    min-height: 40px;
+}
 
 /* ปุ่มกู้คืนเป็น label: จัดข้อความให้อยู่กลางเหมือน button */
 #data-modal .modal-foot .btn {
@@ -2687,11 +2520,48 @@ html[lang="en"] #settings-modal .switch-row[aria-checked="false"] .switch-label:
 }
 
 /* ตารางแก้เกมย้อนหลัง */
-#edit-modal .modal-card { max-width: 560px; }
-#edit-modal .modal-body { overflow: auto; }
-.edit-sheet { width: 100%; border-collapse: collapse; font-size: .75rem; }
-.edit-sheet th[scope="row"] { text-align: left; padding-right: .375rem; }
-.edit-sheet td, .edit-sheet thead th { padding: .125rem; }
-.edit-sheet input { width: 100%; min-width: 3.25rem; padding: .375rem .25rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font: inherit; font-size: 1rem; text-align: center; }
-#edit-modal .modal-foot { display: flex; gap: .5rem; }
-#edit-modal .modal-foot .btn { flex: 1; min-height: 40px; }
+#edit-modal .modal-card {
+    max-width: 560px;
+}
+
+#edit-modal .modal-body {
+    overflow: auto;
+}
+
+.edit-sheet {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .75rem;
+}
+
+.edit-sheet th[scope="row"] {
+    text-align: left;
+    padding-right: .375rem;
+}
+
+.edit-sheet td,
+.edit-sheet thead th {
+    padding: .125rem;
+}
+
+.edit-sheet input {
+    width: 100%;
+    min-width: 3.25rem;
+    padding: .375rem .25rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
+    font: inherit;
+    font-size: 1rem;
+    text-align: center;
+}
+
+#edit-modal .modal-foot {
+    display: flex;
+    gap: .5rem;
+}
+
+#edit-modal .modal-foot .btn {
+    flex: 1;
+    min-height: 40px;
+}
