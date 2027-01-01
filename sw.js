@@ -1,6 +1,6 @@
 // ออนไลน์ใช้ของใหม่เสมอ ออฟไลน์ใช้สำเนาล่าสุด
 const CACHE = 'harmonies-v1';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/safety.js', 'js/data.js', 'js/app.js', 'js/stats.js', 'js/profiles.js',
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/safety.js', 'js/data.js', 'js/app.js', 'js/stats.js', 'js/profiles.js', 'js/scoresheet.js',
     'favicon.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

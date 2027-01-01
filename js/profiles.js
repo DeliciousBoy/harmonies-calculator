@@ -76,10 +76,8 @@ function openData() {
 }
 
 function backupAll() {
-    const data = {
-        app: 'harmonies', schemaVersion: 1, exportedAt: new Date().toISOString(),
-        state: { lang, globalSettings: settings, players, activeMobilePlayerId: activeId }, games: stats.games, people
-    };
+    const data = { app: 'harmonies', schemaVersion: 1, exportedAt: new Date().toISOString(),
+        state: { lang, globalSettings: settings, players, activeMobilePlayerId: activeId }, games: stats.games, people };
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
     link.download = `harmonies-backup-${data.exportedAt.slice(0, 10)}.json`;
@@ -134,7 +132,7 @@ navigator.storage?.persist?.();
 if (stats.games.filter(g => g.at > (localStorage.getItem(BACKUP_KEY) || '')).length >= 5) {
     showToast(P('มีเกมที่ยังไม่ได้สำรอง', 'Some games are not backed up'), { label: P('สำรองเลย', 'Back up'), onClick: backupAll });
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* ===================== แก้เกมย้อนหลัง ===================== */
 

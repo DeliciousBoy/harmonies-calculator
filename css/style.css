@@ -2344,8 +2344,7 @@ main.page {
 /* หมวดที่กติกาเปลี่ยน (กระดาน D) */
 .sec.is-changed {
     position: relative;
-    box-shadow: inset 0 0 0 2px var(--c);
-    /* ไม่กินพื้นที่ คะแนนจึงอยู่แนวเดียวกับหมวดอื่น */
+    box-shadow: inset 0 0 0 2px var(--c); /* ไม่กินพื้นที่ คะแนนจึงอยู่แนวเดียวกับหมวดอื่น */
 }
 
 .sec-corner {
@@ -2416,7 +2415,7 @@ main.page {
     transform: rotate(45deg);
 }
 
-.rule-btn:focus+.rule-bubble {
+.rule-btn:focus + .rule-bubble {
     visibility: visible;
 }
 
@@ -2647,7 +2646,7 @@ html[lang="en"] #settings-modal .switch-row[aria-checked="false"] .switch-label:
     text-align: left;
 }
 
-#spirit-picker .spirit-choice>svg {
+#spirit-picker .spirit-choice > svg {
     flex: none;
     width: 28px;
 }
@@ -2670,50 +2669,13 @@ html[lang="en"] #settings-modal .switch-row[aria-checked="false"] .switch-label:
 }
 
 /* ผู้เล่นและข้อมูล */
-.person-row {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    margin-bottom: .375rem;
-    font-size: .8125rem;
-}
-
-.person-row input {
-    flex: 1;
-    min-width: 0;
-    padding: .5rem .625rem;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--paper);
-    font: inherit;
-    font-size: 1rem;
-}
-
-.backup-note {
-    margin: .75rem 0 0;
-    font-size: .75rem;
-    color: var(--muted);
-}
-
-#data-modal .modal-card {
-    max-width: 440px;
-}
-
-#data-modal .modal-foot {
-    display: flex;
-    gap: .5rem;
-}
-
-#data-modal .modal-foot .btn {
-    flex: 1;
-    min-height: 40px;
-    cursor: pointer;
-}
-
-#btn-open-data {
-    width: 100%;
-    min-height: 40px;
-}
+.person-row { display: flex; align-items: center; gap: .5rem; margin-bottom: .375rem; font-size: .8125rem; }
+.person-row input { flex: 1; min-width: 0; padding: .5rem .625rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font: inherit; font-size: 1rem; }
+.backup-note { margin: .75rem 0 0; font-size: .75rem; color: var(--muted); }
+#data-modal .modal-card { max-width: 440px; }
+#data-modal .modal-foot { display: flex; gap: .5rem; }
+#data-modal .modal-foot .btn { flex: 1; min-height: 40px; cursor: pointer; }
+#btn-open-data { width: 100%; min-height: 40px; }
 
 /* ปุ่มกู้คืนเป็น label: จัดข้อความให้อยู่กลางเหมือน button */
 #data-modal .modal-foot .btn {
@@ -2725,48 +2687,11 @@ html[lang="en"] #settings-modal .switch-row[aria-checked="false"] .switch-label:
 }
 
 /* ตารางแก้เกมย้อนหลัง */
-#edit-modal .modal-card {
-    max-width: 560px;
-}
-
-#edit-modal .modal-body {
-    overflow: auto;
-}
-
-.edit-sheet {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: .75rem;
-}
-
-.edit-sheet th[scope="row"] {
-    text-align: left;
-    padding-right: .375rem;
-}
-
-.edit-sheet td,
-.edit-sheet thead th {
-    padding: .125rem;
-}
-
-.edit-sheet input {
-    width: 100%;
-    min-width: 3.25rem;
-    padding: .375rem .25rem;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--paper);
-    font: inherit;
-    font-size: 1rem;
-    text-align: center;
-}
-
-#edit-modal .modal-foot {
-    display: flex;
-    gap: .5rem;
-}
-
-#edit-modal .modal-foot .btn {
-    flex: 1;
-    min-height: 40px;
-}
+#edit-modal .modal-card { max-width: 560px; }
+#edit-modal .modal-body { overflow: auto; }
+.edit-sheet { width: 100%; border-collapse: collapse; font-size: .75rem; }
+.edit-sheet th[scope="row"] { text-align: left; padding-right: .375rem; }
+.edit-sheet td, .edit-sheet thead th { padding: .125rem; }
+.edit-sheet input { width: 100%; min-width: 3.25rem; padding: .375rem .25rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font: inherit; font-size: 1rem; text-align: center; }
+#edit-modal .modal-foot { display: flex; gap: .5rem; }
+#edit-modal .modal-foot .btn { flex: 1; min-height: 40px; }

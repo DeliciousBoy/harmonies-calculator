@@ -401,7 +401,7 @@ function halfCube(x, y, w, d) {
     return cubeBacking(x, y, w, d)
         + shape(`M${x} ${y}h${h}v${w}h-${h}z`, '#f08a1dd9')
         + shape(`M${x + h} ${y}h${h}v${w}h-${h}z`, '#ffffffb3')
-        + shape(`M${x} ${y}l${d}-${d}h${h}l-${d} ${d}z`, '#ffd93db3')
+        + shape(`M${x} ${y}l${d}-${d}h${h}l-${d} ${d}z`, '#f7a94fb3')
         + shape(`M${x + h} ${y}l${d}-${d}h${h}l-${d} ${d}z`, '#ffffff99')
         + shape(`M${x + w} ${y}l${d}-${d}v${w}l-${d} ${d}z`, '#ffffff80');
 }

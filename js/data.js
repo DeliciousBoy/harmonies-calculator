@@ -17,7 +17,7 @@ const SPIRITS = {
     },
     // Ibong Adarna: การ์ดโปรโมอาร์ตใหม่ กติกาเดียวกับ mountain_goat
     ibong_adarna: {
-        category: 'mountains', name: ['อีบง อดาร์นา', 'Ibong Adarna'],
+        category: 'mountains', name: ['อีบง อดาร์นา (โปรโม)', 'Ibong Adarna (promo)'],
         fields: [[4, 'ss', 1, ['ภูเขาสูง 2-3 ชั้น (x4)', '2- or 3-Level Mountains (x4)'], ['mountains2', 'mountains3']]]
     },
     marmot: {
@@ -50,8 +50,8 @@ const SPIRITS = {
     },
     // T-Rex: การ์ดโปรโม ไม่ผูกกับภูมิประเทศ ผู้เล่นกรอกจำนวนเอง
     trex: {
-        category: 'promo', name: ['ทีเร็กซ์', 'T-Rex'],
-        fields: [[2, '', 1, ['คิวบ์สัตว์ที่ติดกับคิวบ์วิญญาณ (x2)', 'Animal cubes next to the Spirit cube (x2)']]]
+        category: 'promo', name: ['ทีเร็กซ์ (โปรโม)', 'T-Rex (promo)'],
+        fields: [[2, '', 1, ['ลูกบาศก์สัตว์ที่ติดกับลูกบาศก์วิญญาณ (x2)', 'Animal cubes next to the Spirit cube (x2)']]]
     }
 };
 
@@ -83,6 +83,7 @@ const TEXT = {
     riverLengthLabel: ['ความยาวแม่น้ำสายที่ดีที่สุด (จำนวนโทเค็น)', 'Best River length (tokens)'],
     islandsCountLabel: ['มีกี่เกาะ', 'How many islands?'],
     addonsLabel: ['ส่วนเสริม', 'Add-ons'],
+    shareImageBtn: ['แชร์เป็นรูป', 'Share image'],
     playersDataBtn: ['ผู้เล่นและข้อมูล', 'Players & data'],
     terrainHints: [{ trees: 'ต้นไม้ = โทเค็นเขียว 1 อัน วางบนโทเค็นน้ำตาล 0–2 อัน (สูง 1–3 ชั้น) ได้ 1 / 3 / 7 แต้ม (ด้าน D ดูที่ตั้งค่า)', mountains: 'ภูเขา = โทเค็นเทา 1–3 ชั้น ได้ 1 / 3 / 7 แต้ม แต่ต้องติดกับภูเขาอื่นอย่างน้อย 1 ลูก ถ้าไม่ติดได้ 0 แต้ม (กรอกเฉพาะลูกที่ได้คะแนน)', fields: 'ทุ่งหญ้า = โทเค็นเหลืองติดกันตั้งแต่ 2 อัน ได้ 5 แต้มต่อกลุ่ม ไม่ว่ากลุ่มจะใหญ่แค่ไหน (ด้าน D ได้ 6 แต้ม)', buildings: 'อาคาร = โทเค็นแดง 1 อัน วางบนโทเค็นน้ำตาล เทา หรือแดง ได้ 5 แต้มเมื่อมีโทเค็นต่างสีอย่างน้อย 3 สีล้อมรอบ (ด้าน C: 8 แต้ม / 4 สี) นับเฉพาะโทเค็นบนสุด' }, { trees: 'Tree = 1 green token on 0–2 brown tokens (height 1–3): 1 / 3 / 7 pts (Side D: see settings).', mountains: 'Mountain = 1–3 gray tokens: 1 / 3 / 7 pts, but only if adjacent to another Mountain (otherwise 0). Enter scoring Mountains only.', fields: 'Field = 2+ contiguous yellow tokens: 5 pts per Field, however large (Side D: 6 pts).', buildings: 'Building = 1 red token on a brown, gray, or red token: 5 pts if surrounded by at least 3 different colors (Side C: 8 pts / 4 colors). Top tokens only.' }],
     categories: [{ trees: 'ต้นไม้', mountains: 'ภูเขา', fields: 'ทุ่งหญ้า', buildings: 'อาคาร', river: 'แม่น้ำ', islands: 'เกาะ', spiritBonus: 'โบนัสวิญญาณ' }, { trees: 'Trees', mountains: 'Mountains', fields: 'Fields', buildings: 'Buildings', river: 'River', islands: 'Islands', spiritBonus: 'Spirit Bonus' }],
@@ -148,7 +149,7 @@ const TEXT = {
     filterAll: ['ทั้งหมด', 'All'],
     filterEmpty: ['ไม่มีเกมในช่วงนี้', 'No games match this filter'],
     tabOverview: ['ภาพรวม', 'Overview'],
-    tileGames: ['เกมที่เล่น', 'Games'],
+        tileGames: ['เกมที่เล่น', 'Games'],
     tileBest: ['คะแนนสูงสุด', 'Best score'],
     tileAverage: ['คะแนนเฉลี่ย', 'Average score'],
     trendTitle: ['คะแนนแต่ละเกม', 'Score per game'],
@@ -173,7 +174,7 @@ const TEXT = {
     ratioDraw: ['เสมอ', 'Draw'],
     ratioLoss: ['แพ้', 'Loss'],
     stackTitle: ['คะแนนเฉลี่ยต่อเกม แยกหมวด', 'Average score by category'],
-    tableTitle: ['ค่าเฉลี่ย และ % ของคะแนนรวม', 'Average and share of total'],
+            tableTitle: ['ค่าเฉลี่ย และ % ของคะแนนรวม', 'Average and share of total'],
     mixedNote: ['ค่าเฉลี่ยภาคเสริมนับรวมเกมที่ไม่ได้ใช้ด้วย กรองเป็น "ใช้" เพื่อเทียบให้ตรง', 'Module averages include games without them. Filter to "On" to compare.'],
     sourceTitle: ['คะแนนมาจากไหน', 'Where the points came from'],
     radarShort: [{ animals: 'การ์ดสัตว์', spirit: 'วิญญาณ', sanctuaries: 'วิหาร', whispers: 'กระซิบ' }, { animals: 'Animals', spirit: 'Spirit', sanctuaries: 'Sanctuary', whispers: 'Whispers' }],
