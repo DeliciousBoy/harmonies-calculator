@@ -889,6 +889,32 @@ function sheetHtml(entries, board, keys) {
         </table>`;
 }
 
+// โหมด solo: ตารางดวงอาทิตย์จากคู่มือหน้า 11
+const SUN_STEPS = [40, 70, 90, 110, 130, 140, 150, 160];
+const SUN_BOARD = { A: 1, B: 0 };
+// ไม่ใช้วิญญาณ 2, วิญญาณที่นับเป็นกลุ่ม 1, วิญญาณที่นับจำนวนชิ้น 0 (คู่มือหน้า 10-11)
+const SUN_SPIRIT = { dragonfly: 1, cat: 1, crane: 1, butterfly: 1, lion: 1, turtle: 0, mountain_goat: 0, ibong_adarna: 0, marmot: 0, deer: 0, owl: 0 };
+
+function soloHtml(total) {
+    const t = tr();
+    const type = players[0].spirit.type;
+    const board = SUN_BOARD[settings.board];
+    const spirit = type === 'none' ? 2 : SUN_SPIRIT[type];
+    const suns = SUN_STEPS.filter(n => total >= n).length + (board || 0) + (spirit || 0);
+    const next = SUN_STEPS.find(n => total < n);
+    const old = stats.games.filter(g => g.id !== stats.current && g.players.length === 1
+        && g.board === settings.board && g.players[0].spiritType === type).map(g => g.players[0].total);
+    const best = old.length ? Math.max(...old) : null;
+    const notes = [
+        next ? fill(t.soloNext, { n: next - total }) : '',
+        best === null ? '' : total > best ? fill(t.soloRecord, { n: best }) : fill(t.soloBest, { n: best }),
+        board === undefined ? t.soloNoBoard : '',
+        spirit === undefined ? t.soloNoSpirit : ''
+    ].filter(Boolean);
+    return `<p class="sheet-result" role="status">Solo · ☀ ${suns}</p>
+        ${notes.map(n => `<p class="sec-note">${n}</p>`).join('')}`;
+}
+
 function showSummaryModal() {
     const t = tr();
     const entries = summaryEntries();
@@ -910,6 +936,7 @@ function showSummaryModal() {
         result = `${badge}: ${winners.map(e => esc(e.name)).join(', ')}${byCubes}`;
     }
 
+    const solo = entries.length === 1;
     const tiebreaker = !tied ? '' : `
         <div class="sum-card">
             <h3 class="sum-title">${t.tiebreakerTitle}</h3>
@@ -926,7 +953,7 @@ function showSummaryModal() {
         </div>`;
 
     $('leaderboard-list').innerHTML = `
-        <p class="sheet-result" role="status">${result}</p>
+        ${solo ? soloHtml(best) : `<p class="sheet-result" role="status">${result}</p>`}
         ${sheetHtml(entries, settings.board, keys)}${tiebreaker}`;
     updateSaveButton(entries);
     modal('summary-modal', true);

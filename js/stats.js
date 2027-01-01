@@ -169,7 +169,8 @@ function filterGames() {
     const f = statsView.filters;
     const since = Date.now() - f.time * 24 * 60 * 60 * 1000;
     return stats.games.filter(g => (f.board === 'all' || g.board === f.board)
-        && (f.count === 'all' || g.players.length === f.count)
+        // "ทั้งหมด" ไม่รวมเกม solo ถ้ามีเกมหลายคนอยู่
+        && (f.count === 'all' ? g.players.length > 1 || !stats.games.some(x => x.players.length > 1) : g.players.length === f.count)
         && (f.time === 'all' || Date.parse(g.at) >= since)
         && MODULES.every(key => !f[key] || g.settings[key] === (f[key] === 1)));
 }
